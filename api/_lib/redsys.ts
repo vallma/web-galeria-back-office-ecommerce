@@ -49,4 +49,7 @@ export function makeOrderNumber(): string {
 
 /** Código autorizado: Ds_Response entre 0000 y 0099 */
 export function isAuthorized(dsResponse: string | undefined): boolean {
-  if (!dsRe
+  if (!dsResponse) return false;
+  const code = Number.parseInt(dsResponse, 10);
+  return Number.isInteger(code) && code >= 0 && code <= 99;
+}
