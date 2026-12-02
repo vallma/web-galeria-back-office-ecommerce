@@ -113,11 +113,31 @@ export function colorExposicio(nom?: string | null) {
   return COLORS_EXPOSICIO[nom ?? ''] ?? COLORS_EXPOSICIO.blau;
 }
 
+/**
+ * Tipus de l'obra: el que s'ha triat al back office o, si està buit, deduït de la tècnica
+ * (perquè els filtres funcionin amb les obres antigues). El camp del back office sempre mana.
+ */
+export function tipusObra(o: { tipus?: string | null; tecnica?: string | null }): string {
+  if (o.tipus) return o.tipus;
+  const t = (o.tecnica ?? '').toLowerCase();
+  if (!t) return '';
+  if (/impr[eè]?s+i[oó]|digital|giclée|giclee|gravat|serigraf|litograf|aiguafort|xilograf|linograf|monotip|edici[oó]/.test(t)) return 'obra-grafica';
+  if (/cer[aà]mica|gres\b|porcellana|escultura|bronze|terracota|talla/.test(t)) return 'escultura-ceramica';
+  if (/t[eè]xtil|tap[ií]s|brodat|teixit|llana|fil\b/.test(t)) return 'textil';
+  if (/sobre (tela|paper|fusta|tauler|cart[oó]|llenç)|\boli\b|acr[ií]lic|aquarel|t[eè]cnica mixta|tremp|guaix|pastel|tinta/.test(t)) return 'pintura';
+  return '';
+}
+
+// Formats de paper habituals (costat llarg en cm)
+const FORMATS_PAPER: Record<string, number> = { a0: 118.9, a1: 84.1, a2: 59.4, a3: 42, a4: 29.7, a5: 21, a6: 14.8 };
+
 /** Costat més llarg en cm: dels camps numèrics o, si no n'hi ha, del text "80 × 60 cm" */
 export function costatMax(o: { alt?: number | null; ample?: number | null; dimensions?: string | null }): number | null {
   const nums = [o.alt, o.ample].filter((n): n is number => typeof n === 'number' && n > 0);
   if (nums.length) return Math.max(...nums);
   if (!o.dimensions || /\bin\b|polz/i.test(o.dimensions)) return null;
+  const format = o.dimensions.trim().toLowerCase().match(/^(a[0-6])\b/);
+  if (format) return FORMATS_PAPER[format[1]];
   const trobats = (o.dimensions.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => parseFloat(n.replace(',', '.')));
   const valids = trobats.filter((n) => n > 0 && n < 2000);
   return valids.length ? Math.max(...valids) : null;

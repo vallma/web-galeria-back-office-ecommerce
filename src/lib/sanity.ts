@@ -130,14 +130,21 @@ const ACTIVITAT = `
 // Una exposició és "actual" si avui és entre l'inici i el final (inclosos)
 const AVUI = `string::split(string(now()), "T")[0]`;
 
+// Neteja petites imperfeccions de les dades (espais sobrants als títols)
+function netejaObra<T extends Obra>(o: T): T {
+  return { ...o, titol: o.titol?.trim(), tecnica: o.tecnica?.trim() || null, dimensions: o.dimensions?.trim() || null };
+}
+const perNom = (a: { nom: string }, b: { nom: string }) => a.nom.localeCompare(b.nom, 'ca');
+
 // ── Obres ───────────────────────────────────────────────────
 /** Totes les obres publicades: disponibles primer, venudes al final */
 export async function getObres(): Promise<Obra[]> {
-  return safeFetch('getObres', `*[_type == "obra" && defined(slug.current)] | order(coalesce(sold, false) asc, _createdAt desc) { ${OBRA} }`);
+  const obres = await safeFetch<Obra[]>('getObres', `*[_type == "obra" && defined(slug.current)] | order(coalesce(sold, false) asc, _createdAt desc) { ${OBRA} }`);
+  return obres.map(netejaObra);
 }
 
 export async function getObraBySlug(slug: string): Promise<ObraDetall | null> {
-  return safeFetch('getObraBySlug', `
+  const o = await safeFetch<ObraDetall | null>('getObraBySlug', `
     *[_type == "obra" && slug.current == $slug][0] {
       ${OBRA},
       "imatges": imatges[]{ "url": asset->url, alt },
@@ -147,6 +154,7 @@ export async function getObraBySlug(slug: string): Promise<ObraDetall | null> {
       artista->{ _id, nom, "slug": slug.current, bioBreu, bio }
     }
   `, { slug }, null);
+  return o ? netejaObra(o) : null;
 }
 
 // ── Exposicions ─────────────────────────────────────────────
@@ -155,7 +163,7 @@ export async function getExposicions(): Promise<Exposicio[]> {
 }
 
 export async function getExposicioBySlug(slug: string) {
-  return safeFetch<(Exposicio & {
+  const e = await safeFetch<(Exposicio & {
     descripcio?: unknown[] | null;
     entradeta?: string | null;
     lloc?: string | null;
@@ -176,6 +184,7 @@ export async function getExposicioBySlug(slug: string) {
       "activitats": *[_type == "activitat" && exposicio._ref == ^._id] | order(data asc) { ${ACTIVITAT} }
     }
   `, { slug }, null);
+  return e ? { ...e, obres: (e.obres ?? []).map(netejaObra), artistes: e.artistes?.filter(Boolean) } : null;
 }
 
 /** Exposició per destacar: la que està en curs; si no n'hi ha, la propera; si tampoc, la més recent */
@@ -198,17 +207,18 @@ export async function getActivitats(): Promise<Activitat[]> {
 
 // ── Artistes ────────────────────────────────────────────────
 export async function getArtistes() {
-  return safeFetch<{ _id: string; nom: string; slug: string; bioBreu?: string | null; foto?: string | null; nObres: number }[]>('getArtistes', `
+  const llista = await safeFetch<{ _id: string; nom: string; slug: string; bioBreu?: string | null; foto?: string | null; nObres: number }[]>('getArtistes', `
     *[_type == "artista" && defined(slug.current)] | order(nom asc) {
       _id, nom, "slug": slug.current, bioBreu,
       "foto": foto.asset->url,
       "nObres": count(*[_type == "obra" && references(^._id) && sold != true])
     }
   `);
+  return [...llista].sort(perNom);
 }
 
 export async function getArtistaBySlug(slug: string) {
-  return safeFetch<{
+  const a = await safeFetch<{
     _id: string; nom: string; slug: string; bioBreu?: string | null; bio?: unknown[] | null; foto?: string | null;
     exposicions: Exposicio[]; obres: Obra[];
   } | null>('getArtistaBySlug', `
@@ -218,6 +228,7 @@ export async function getArtistaBySlug(slug: string) {
       "obres": *[_type == "obra" && references(^._id)] | order(coalesce(sold, false) asc, _createdAt desc) { ${OBRA} }
     }
   `, { slug }, null);
+  return a ? { ...a, obres: (a.obres ?? []).map(netejaObra), exposicions: a.exposicions ?? [] } : null;
 }
 
 // ── Revista (abans blog) ────────────────────────────────────

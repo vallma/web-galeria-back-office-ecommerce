@@ -2,13 +2,13 @@
 import Layout from '../../layouts/Layout.astro';
 import ArtworkCard from '../../components/ArtworkCard.astro';
 import { getObres, getExposicioDestacada } from '../../lib/sanity';
-import { TIPUS, COLORS, costatMax, midaCategoria, mailto } from '../../lib/galeria';
+import { TIPUS, COLORS, costatMax, midaCategoria, tipusObra, mailto } from '../../lib/galeria';
 
 const [obres, expo] = await Promise.all([getObres(), getExposicioDestacada()]);
 const expoActual = expo?.estat === 'actual' ? expo : null;
 
 // Opcions que realment tenen obres (no s'ofereixen filtres que donin zero resultats)
-const tipusAmbObres = TIPUS.filter((t) => obres.some((o) => o.tipus === t.value));
+const tipusAmbObres = TIPUS.filter((t) => obres.some((o) => tipusObra(o) === t.value));
 const artistesMap = new Map<string, string>();
 obres.forEach((o) => o.artista && artistesMap.set(o.artista.slug, o.artista.nom));
 const artistes = [...artistesMap.entries()].map(([slug, nom]) => ({ slug, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'ca'));
@@ -129,7 +129,7 @@ const PAGINA = 12;
                 <div
                   class="item"
                   data-i={i}
-                  data-tipus={o.tipus ?? ''}
+                  data-tipus={tipusObra(o)}
                   data-artista={o.artista?.slug ?? ''}
                   data-nom={o.artista?.nom ?? ''}
                   data-mida={midaCategoria(cm)}

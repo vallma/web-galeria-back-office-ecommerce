@@ -16,7 +16,17 @@ const subtitol = expo?.subtitol || expo?.artistes?.map((a) => a.nom).join(' · '
 // Obres disponibles: primer les de l'exposició destacada, després les més noves
 const disponibles = obres.filter((o) => !o.sold);
 const deLExpo = expo ? disponibles.filter((o) => o.exposicio?._id === expo._id) : [];
-const destacades = [...deLExpo, ...disponibles.filter((o) => !deLExpo.includes(o))].slice(0, 4);
+// Una obra per artista (les més noves), perquè la portada mostri varietat
+const vistos = new Set<string>();
+const unaPerArtista = disponibles.filter((o) => o.img && !deLExpo.includes(o)).filter((o) => {
+  const k = o.artista?._id ?? o._id;
+  if (vistos.has(k)) return false;
+  vistos.add(k);
+  return true;
+});
+const destacades = [...deLExpo.filter((o) => o.img).slice(0, 2), ...unaPerArtista, ...disponibles.filter((o) => o.img)]
+  .filter((o, i, arr) => arr.indexOf(o) === i)
+  .slice(0, 4);
 
 const avui = avuiISO();
 const properes = activitats.filter((a) => a.data >= avui).slice(0, 3);

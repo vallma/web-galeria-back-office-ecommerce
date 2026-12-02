@@ -158,7 +158,7 @@ const demanarImatges = mailto(`Imatges a la paret: ${obra.titol}`, `Hola, ens ag
     <div class="container sala-grid">
       <div class="sala-img">
         {imatgeSala
-          ? <img src={img(imatgeSala, 1200)} srcset={srcset(imatgeSala, [600, 900, 1200])} sizes="(max-width: 860px) 100vw, 50vw" alt="L'obra en un espai" loading="lazy" />
+          ? <img src={img(imatgeSala, 1200)} srcset={srcset(imatgeSala, [600, 900, 1200])} sizes="(max-width: 860px) 100vw, 50vw" alt={obra.imatgeSala ? `${obra.titol} en un espai` : "La sala d'Espai Barri Vell"} loading="lazy" />
           : <div class="placeholder">Imatge</div>}
       </div>
       <div class="sala-text reveal">
