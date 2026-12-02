@@ -1,0 +1,56 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getPosts } from '../../lib/sanity';
+import { img, srcset } from '../../lib/galeria';
+
+const posts = await getPosts();
+const [destacat, ...resta] = posts;
+---
+
+<Layout title="Revista" description="Articles, notícies i cròniques d'Espai Barri Vell: exposicions, artistes i com conviure amb l'art.">
+  <section class="page">
+    <div class="container">
+      <h1>Revista</h1>
+      <p class="lead">Notícies, cròniques i articles de la galeria.</p>
+    </div>
+  </section>
+
+  {destacat && (
+    <section class="container">
+      <a class="destacat" href={`/revista/${destacat.slug}`}>
+        <div class="foto">{destacat.imatgePrincipal ? <img src={img(destacat.imatgePrincipal, 1200)} srcset={srcset(destacat.imatgePrincipal, [600, 900, 1200, 1600])} sizes="(max-width: 860px) 100vw, 60vw" alt="" /> : <div class="placeholder">Revista</div>}</div>
+        <div class="text">
+          <span class="eyebrow">Darrer article</span>
+          <h2>{destacat.titol}</h2>
+          {destacat.extracte && <p>{destacat.extracte}</p>}
+          <span class="link">Llegir</span>
+        </div>
+      </a>
+    </section>
+  )}
+
+  {resta.length > 0 && (
+    <section class="section">
+      <div class="container grid">
+        {resta.map((p) => <PostCard post={p} />)}
+      </div>
+    </section>
+  )}
+  {posts.length === 0 && <p class="container buit">Encara no hi ha articles publicats.</p>}
+</Layout>
+
+<style>
+  .page { padding: var(--s5) 0 var(--s4); }
+  h1 { margin-bottom: 0.6rem; }
+  .destacat { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s4); align-items: center; }
+  .foto { aspect-ratio: 3 / 2; background: var(--placeholder); overflow: hidden; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; }
+  .text h2 { margin-bottom: 1rem; }
+  .text p { color: var(--gris); margin-bottom: 1.4rem; }
+  .destacat:hover .link { opacity: 0.65; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s5) var(--s3); }
+  .buit { padding-bottom: var(--s6); color: var(--gris); }
+  @media (max-width: 860px) { .destacat { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,402 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ArtworkCard from '../../components/ArtworkCard.astro';
+import { getObres, getExposicioDestacada } from '../../lib/sanity';
+import { TIPUS, COLORS, costatMax, midaCategoria, mailto } from '../../lib/galeria';
+
+const [obres, expo] = await Promise.all([getObres(), getExposicioDestacada()]);
+const expoActual = expo?.estat === 'actual' ? expo : null;
+
+// Opcions que realment tenen obres (no s'ofereixen filtres que donin zero resultats)
+const tipusAmbObres = TIPUS.filter((t) => obres.some((o) => o.tipus === t.value));
+const artistesMap = new Map<string, string>();
+obres.forEach((o) => o.artista && artistesMap.set(o.artista.slug, o.artista.nom));
+const artistes = [...artistesMap.entries()].map(([slug, nom]) => ({ slug, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'ca'));
+const colorsAmbObres = COLORS.filter((c) => obres.some((o) => o.colors?.includes(c.value)));
+const hiHaMenys1000 = obres.some((o) => !o.sold && typeof o.preu === 'number' && o.preu < 1000 && !o.preuAConsultar);
+const obresExpoActual = expoActual ? obres.filter((o) => o.exposicio?._id === expoActual._id).length : 0;
+const expos = new Map<string, string>();
+obres.forEach((o) => o.exposicio && expos.set(o.exposicio.slug, o.exposicio.titol));
+
+const MIDES = [
+  { value: 'petita', label: 'Petita, fins a 40 cm' },
+  { value: 'mitjana', label: 'Mitjana, 40 a 100 cm' },
+  { value: 'gran', label: 'Gran, més de 100 cm' },
+];
+const PREUS = [
+  { value: '0-500', label: 'Fins a 500 €' },
+  { value: '500-1500', label: '500 a 1.500 €' },
+  { value: '1500-5000', label: '1.500 a 5.000 €' },
+  { value: '5000-', label: 'Més de 5.000 €' },
+];
+const VISIBLES_ARTISTES = 5;
+const PAGINA = 12;
+---
+
+<Layout title="Obres" description="Pintura, escultura, ceràmica, tèxtil i obra gràfica d'artistes vius. Obra única o d'edició limitada, amb enviament assegurat.">
+  <section class="obres-page">
+    <div class="container">
+      <header class="page-head">
+        <div>
+          <h1>Obres</h1>
+          <p class="lead">Pintura, escultura, ceràmica, tèxtil i obra gràfica d'artistes vius. Cada obra és única o d'edició limitada.</p>
+        </div>
+        <label class="ordena">
+          <span>Ordena</span>
+          <select id="ordre">
+            <option value="novetats">Novetats</option>
+            <option value="preu-asc">Preu, de menys a més</option>
+            <option value="preu-desc">Preu, de més a menys</option>
+            <option value="artista">Artista, A a Z</option>
+          </select>
+        </label>
+      </header>
+
+      <div class="chips" role="group" aria-label="Tipus d'obra">
+        <button type="button" class="chip" data-vista="" aria-pressed="true">Totes</button>
+        {tipusAmbObres.map((t) => <button type="button" class="chip" data-vista={`tipus:${t.value}`} aria-pressed="false">{t.label}</button>)}
+        {hiHaMenys1000 && <button type="button" class="chip" data-vista="menys1000" aria-pressed="false">Menys de 1.000 €</button>}
+        {expoActual && obresExpoActual > 0 && <button type="button" class="chip" data-vista={`exposicio:${expoActual.slug}`} aria-pressed="false">A l'exposició actual</button>}
+      </div>
+
+      <div class="layout">
+        <aside class="filtres" aria-label="Filtres">
+          <button type="button" class="filtres-toggle" aria-expanded="false" aria-controls="filtres-cos">
+            Filtres <span class="n-actius" id="n-actius"></span>
+          </button>
+          <div class="filtres-cos" id="filtres-cos">
+            {artistes.length > 0 && (
+              <fieldset>
+                <legend>Artista</legend>
+                {artistes.map((a, i) => (
+                  <label class:list={['check', { extra: i >= VISIBLES_ARTISTES }]}>
+                    <input type="checkbox" name="artista" value={a.slug} />
+                    <span>{a.nom}</span>
+                  </label>
+                ))}
+                {artistes.length > VISIBLES_ARTISTES && (
+                  <button type="button" class="mes" id="mes-artistes" aria-expanded="false">+ {artistes.length - VISIBLES_ARTISTES} més</button>
+                )}
+              </fieldset>
+            )}
+
+            <fieldset>
+              <legend>Mida</legend>
+              {MIDES.map((m) => (
+                <label class="check"><input type="checkbox" name="mida" value={m.value} /><span>{m.label}</span></label>
+              ))}
+            </fieldset>
+
+            <fieldset>
+              <legend>Preu</legend>
+              {PREUS.map((p) => (
+                <label class="check"><input type="checkbox" name="preu" value={p.value} /><span>{p.label}</span></label>
+              ))}
+            </fieldset>
+
+            {colorsAmbObres.length > 0 && (
+              <fieldset>
+                <legend>Color</legend>
+                <div class="swatches">
+                  {colorsAmbObres.map((c) => (
+                    <label class="swatch" title={c.label} style={`--c:${c.hex}`}>
+                      <input type="checkbox" name="color" value={c.value} />
+                      <span class="sr-only">{c.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <div class="ajuda">
+              <h2>No trobeu el que busqueu?</h2>
+              <p>Expliqueu-nos l'espai i us proposem obres. Assessorament gratuït.</p>
+              <a class="link" href={mailto('Assessorament per triar una obra', "Hola, busquem una obra per a:\n\nEspai (paret, mides, llum):\nEstil o colors que ens agraden:\nPressupost aproximat:\n")}>Escriviu-nos</a>
+            </div>
+          </div>
+        </aside>
+
+        <div class="resultats">
+          <div class="resum">
+            <p id="resum" aria-live="polite"><span id="n-obres">{obres.length}</span> <span id="n-paraula">{obres.length === 1 ? 'obra' : 'obres'}</span><span id="resum-filtres"></span></p>
+            <button type="button" class="esborra" id="esborra" hidden>Esborra els filtres</button>
+          </div>
+
+          <div class="grid-obres" id="graella">
+            {obres.map((o, i) => {
+              const cm = costatMax(o);
+              return (
+                <div
+                  class="item"
+                  data-i={i}
+                  data-tipus={o.tipus ?? ''}
+                  data-artista={o.artista?.slug ?? ''}
+                  data-nom={o.artista?.nom ?? ''}
+                  data-mida={midaCategoria(cm)}
+                  data-preu={!o.preuAConsultar && typeof o.preu === 'number' ? o.preu : ''}
+                  data-colors={(o.colors ?? []).join(' ')}
+                  data-exposicio={o.exposicio?.slug ?? ''}
+                  data-venuda={o.sold ? '1' : ''}
+                >
+                  <ArtworkCard obra={o} eager={i < 3} />
+                </div>
+              );
+            })}
+          </div>
+
+          <p class="buit" id="buit" hidden>
+            Cap obra coincideix amb aquests filtres. <button type="button" class="esborra-inline">Esborra els filtres</button> o <a href={mailto('Busco una obra')}>escriviu-nos</a> i us ajudarem a trobar-la.
+          </p>
+
+          <div class="carrega">
+            <button type="button" class="btn" id="carrega" hidden>Carrega'n més</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script define:vars={{ PAGINA, expos: Object.fromEntries(expos), artistesNoms: Object.fromEntries(artistesMap) }}>
+  const graella = document.getElementById('graella');
+  const items = Array.from(graella.querySelectorAll('.item'));
+  const chips = Array.from(document.querySelectorAll('.chip'));
+  const ordre = document.getElementById('ordre');
+  const btnMes = document.getElementById('carrega');
+  const buit = document.getElementById('buit');
+  const nObres = document.getElementById('n-obres');
+  const resumFiltres = document.getElementById('resum-filtres');
+  const esborra = document.getElementById('esborra');
+  const nActius = document.getElementById('n-actius');
+  const checks = Array.from(document.querySelectorAll('.filtres input[type=checkbox]'));
+
+  const estat = { vista: '', artista: [], mida: [], preu: [], color: [], ordre: 'novetats', exposicio: '' };
+  let mostrades = PAGINA;
+  let visiblesActuals = [];
+
+  // ── Llegir i escriure l'estat a la URL (enllaços compartibles) ──
+  function llegirURL() {
+    const p = new URLSearchParams(location.search);
+    for (const k of ['artista', 'mida', 'preu', 'color']) estat[k] = (p.get(k) ?? '').split(',').filter(Boolean);
+    estat.ordre = p.get('ordre') || 'novetats';
+    estat.exposicio = p.get('exposicio') || '';
+    const tipus = p.get('tipus');
+    estat.vista = tipus ? `tipus:${tipus}` : p.get('vista') === 'menys1000' ? 'menys1000' : '';
+    if (estat.exposicio && chips.some((c) => c.dataset.vista === `exposicio:${estat.exposicio}`)) {
+      estat.vista = `exposicio:${estat.exposicio}`;
+      estat.exposicio = '';
+    }
+  }
+  function escriureURL() {
+    const p = new URLSearchParams();
+    for (const k of ['artista', 'mida', 'preu', 'color']) if (estat[k].length) p.set(k, estat[k].join(','));
+    if (estat.vista.startsWith('tipus:')) p.set('tipus', estat.vista.slice(6));
+    if (estat.vista === 'menys1000') p.set('vista', 'menys1000');
+    const expo = estat.vista.startsWith('exposicio:') ? estat.vista.slice(10) : estat.exposicio;
+    if (expo) p.set('exposicio', expo);
+    if (estat.ordre !== 'novetats') p.set('ordre', estat.ordre);
+    const q = p.toString().replace(/%2C/g, ',');
+    history.replaceState(null, '', q ? `?${q}` : location.pathname);
+  }
+
+  function dinsRang(preu, rang) {
+    const [a, b] = rang.split('-');
+    return preu >= Number(a) && (b === '' || preu < Number(b));
+  }
+
+  function passa(el) {
+    const d = el.dataset;
+    const v = estat.vista;
+    if (v.startsWith('tipus:') && d.tipus !== v.slice(6)) return false;
+    if (v === 'menys1000' && !(d.preu !== '' && Number(d.preu) < 1000 && !d.venuda)) return false;
+    if (v.startsWith('exposicio:') && d.exposicio !== v.slice(10)) return false;
+    if (estat.exposicio && d.exposicio !== estat.exposicio) return false;
+    if (estat.artista.length && !estat.artista.includes(d.artista)) return false;
+    if (estat.mida.length && !estat.mida.includes(d.mida)) return false;
+    if (estat.preu.length && (d.preu === '' || !estat.preu.some((r) => dinsRang(Number(d.preu), r)))) return false;
+    if (estat.color.length) {
+      const cs = d.colors.split(' ');
+      if (!estat.color.some((c) => cs.includes(c))) return false;
+    }
+    return true;
+  }
+
+  function ordenar(llista) {
+    const venuda = (el) => (el.dataset.venuda ? 1 : 0);
+    const preu = (el) => (el.dataset.preu === '' ? null : Number(el.dataset.preu));
+    return llista.sort((a, b) => {
+      if (venuda(a) !== venuda(b)) return venuda(a) - venuda(b);
+      if (estat.ordre === 'preu-asc' || estat.ordre === 'preu-desc') {
+        const pa = preu(a), pb = preu(b);
+        if (pa === null && pb !== null) return 1;
+        if (pb === null && pa !== null) return -1;
+        if (pa !== pb) return estat.ordre === 'preu-asc' ? pa - pb : pb - pa;
+      }
+      if (estat.ordre === 'artista') {
+        const c = a.dataset.nom.localeCompare(b.dataset.nom, 'ca');
+        if (c) return c;
+      }
+      return Number(a.dataset.i) - Number(b.dataset.i);
+    });
+  }
+
+  function aplicar({ reinicia = true } = {}) {
+    if (reinicia) mostrades = PAGINA;
+    const visibles = ordenar(items.filter(passa));
+    visiblesActuals = visibles;
+    const ordenats = ordenar([...items]);
+    ordenats.forEach((el) => graella.appendChild(el));
+    items.forEach((el) => { el.hidden = true; });
+    visibles.forEach((el, i) => { el.hidden = i >= mostrades; });
+
+    nObres.textContent = String(visibles.length);
+    document.getElementById('n-paraula').textContent = visibles.length === 1 ? 'obra' : 'obres';
+    buit.hidden = visibles.length > 0;
+    btnMes.hidden = visibles.length <= mostrades;
+
+    // Resum dels filtres actius, com a la maqueta: "6 OBRES · CATALINA SALAZAR"
+    const parts = [];
+    const chip = chips.find((c) => c.dataset.vista === estat.vista);
+    if (estat.vista && chip) parts.push(chip.textContent.trim());
+    if (estat.exposicio) parts.push(expos[estat.exposicio] ?? estat.exposicio);
+    estat.artista.forEach((s) => parts.push(artistesNoms[s] ?? s));
+    const etiqueta = (name, v) => document.querySelector(`.filtres input[name=${name}][value="${v}"]`)?.closest('label')?.textContent.trim();
+    estat.mida.forEach((v) => parts.push(etiqueta('mida', v)?.split(',')[0]));
+    estat.preu.forEach((v) => parts.push(etiqueta('preu', v)));
+    estat.color.forEach((v) => parts.push(etiqueta('color', v)));
+    resumFiltres.textContent = parts.length ? ` · ${parts.filter(Boolean).join(' · ')}` : '';
+    const n = estat.artista.length + estat.mida.length + estat.preu.length + estat.color.length + (estat.exposicio ? 1 : 0);
+    esborra.hidden = !(n || estat.vista);
+    nActius.textContent = n ? `(${n})` : '';
+
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.vista === estat.vista)));
+    checks.forEach((c) => { c.checked = estat[c.name].includes(c.value); });
+    ordre.value = estat.ordre;
+    escriureURL();
+  }
+
+  chips.forEach((c) => c.addEventListener('click', () => {
+    estat.vista = c.dataset.vista;
+    if (estat.vista.startsWith('exposicio:')) estat.exposicio = '';
+    aplicar();
+  }));
+  checks.forEach((c) => c.addEventListener('change', () => {
+    estat[c.name] = checks.filter((x) => x.name === c.name && x.checked).map((x) => x.value);
+    aplicar();
+  }));
+  ordre.addEventListener('change', () => { estat.ordre = ordre.value; aplicar(); });
+  btnMes.addEventListener('click', () => {
+    const primer = mostrades;
+    mostrades += PAGINA;
+    aplicar({ reinicia: false });
+    // Porta el focus a la primera obra nova (accessibilitat amb teclat)
+    visiblesActuals[primer]?.querySelector('a')?.focus({ preventScroll: true });
+  });
+  function netejar() {
+    Object.assign(estat, { vista: '', artista: [], mida: [], preu: [], color: [], exposicio: '' });
+    aplicar();
+  }
+  esborra.addEventListener('click', netejar);
+  document.querySelector('.esborra-inline')?.addEventListener('click', netejar);
+
+  // "+ N més" artistes
+  const mesArtistes = document.getElementById('mes-artistes');
+  mesArtistes?.addEventListener('click', () => {
+    const obert = mesArtistes.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll('.check.extra').forEach((el) => el.classList.toggle('visible', !obert));
+    mesArtistes.setAttribute('aria-expanded', String(!obert));
+    mesArtistes.textContent = obert ? mesArtistes.dataset.text : 'Menys';
+  });
+  if (mesArtistes) mesArtistes.dataset.text = mesArtistes.textContent;
+
+  // Filtres plegables en mòbil
+  const toggle = document.querySelector('.filtres-toggle');
+  toggle?.addEventListener('click', () => {
+    const obert = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!obert));
+    document.querySelector('.filtres').classList.toggle('obert', !obert);
+  });
+
+  llegirURL();
+  // Si arriba filtrat per un artista amagat sota "+ N més", desplega la llista
+  if (estat.artista.some((s) => document.querySelector(`.check.extra input[value="${s}"]`))) mesArtistes?.click();
+  aplicar();
+</script>
+
+<style>
+  .obres-page { padding: var(--s5) 0 var(--s6); }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s3); flex-wrap: wrap; }
+  .page-head h1 { margin-bottom: 0.6rem; }
+  .ordena { display: flex; align-items: center; gap: 1rem; }
+  .ordena span { font-family: var(--font-sans); font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; }
+  .ordena select { min-width: 12rem; padding: 0.65rem 0.8rem 0.55rem; border: 1px solid var(--tinta); background: var(--blanc); font-size: 0.85rem; border-radius: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: var(--s3); }
+  .chip {
+    border: 1px solid var(--tinta);
+    background: var(--blanc);
+    padding: 0.75rem 1.1rem 0.62rem;
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .chip:hover { background: var(--calc); }
+  .chip[aria-pressed='true'] { background: var(--tinta); color: var(--blanc); }
+
+  .layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: var(--s4); align-items: start; }
+
+  .filtres-toggle { display: none; }
+  .filtres fieldset { border: 0; margin-bottom: var(--s4); }
+  .filtres legend { font-family: var(--font-sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.9rem; }
+  .check { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.85rem; line-height: 1.35; padding: 0.32rem 0; cursor: pointer; }
+  .check input { appearance: none; flex: none; width: 15px; height: 15px; border: 1px solid #8a8a86; margin-top: 0.1rem; display: grid; place-content: center; cursor: pointer; background: var(--blanc); }
+  .check input::after { content: ''; width: 9px; height: 5px; border: solid var(--blanc); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+  .check input:checked { background: var(--tinta); border-color: var(--tinta); }
+  .check input:checked::after { opacity: 1; }
+  .check.extra { display: none; }
+  .check.extra.visible { display: flex; }
+  .mes { background: none; border: 0; cursor: pointer; padding: 0.4rem 0 0; font-family: var(--font-sans); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+  .mes:hover { text-decoration: underline; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+  .swatch { position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--c); border: 1px solid rgba(0, 0, 0, 0.55); cursor: pointer; }
+  .swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+  .swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--blanc), 0 0 0 4px var(--tinta); }
+  .swatch:has(input:focus-visible) { outline: 2px solid var(--tinta); outline-offset: 5px; }
+
+  .ajuda { background: var(--calc); padding: 1.2rem 1.1rem 1.3rem; }
+  .ajuda h2 { font-size: 0.66rem; letter-spacing: 0.18em; margin-bottom: 0.6rem; }
+  .ajuda p { font-size: 0.82rem; margin-bottom: 0.9rem; }
+
+  .resum { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; margin-bottom: var(--s3); }
+  .resum p { font-family: var(--font-sans); font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gris); }
+  .esborra, .esborra-inline { background: none; border: 0; cursor: pointer; font-family: var(--font-sans); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+  .esborra-inline { font-family: inherit; font-size: inherit; letter-spacing: 0; text-transform: none; }
+  .buit { padding: var(--s4) 0; color: var(--gris); max-width: 32em; }
+  .buit a { text-decoration: underline; }
+  .item[hidden] { display: none; }
+  .carrega { text-align: center; margin-top: var(--s5); }
+  .carrega .btn { min-width: 12rem; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; gap: var(--s2); }
+    .filtres { border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--tinta); }
+    .filtres-toggle {
+      display: flex; justify-content: space-between; width: 100%; background: none; border: 0; cursor: pointer;
+      padding: 1rem 0 0.85rem; font-family: var(--font-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    }
+    .filtres-toggle::after { content: '+'; font-size: 1rem; line-height: 0.8; }
+    .filtres.obert .filtres-toggle::after { content: '−'; }
+    .filtres-cos { display: none; padding: var(--s2) 0 var(--s3); }
+    .filtres.obert .filtres-cos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s3); }
+    .filtres.obert .ajuda { grid-column: 1 / -1; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); padding: 0 var(--gutter) 0.3rem; scrollbar-width: none; }
+    .chip { flex: none; }
+    .ordena { width: 100%; justify-content: space-between; }
+  }
+  @media (max-width: 480px) { .filtres.obert .filtres-cos { grid-template-columns: 1fr; } }
+</style>

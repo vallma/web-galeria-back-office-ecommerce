@@ -32,7 +32,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     { id: obraId }
   );
   if (!obra || typeof obra.preu !== 'number') return res.status(404).json({ error: 'Obra no trobada' });
-  if (obra.sold) return res.redirect(302, `${SITE_URL}/botiga/${obraSlug}`);
+  if (obra.sold) return res.redirect(302, `${SITE_URL}/obres/${obraSlug}`);
 
   const order = makeOrderNumber();
   const params = {
@@ -43,8 +43,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     DS_MERCHANT_TRANSACTIONTYPE: '0', // autorización
     DS_MERCHANT_TERMINAL: process.env.REDSYS_TERMINAL ?? '1',
     DS_MERCHANT_MERCHANTURL: `https://${req.headers.host}/api/redsys-notification`,
-    DS_MERCHANT_URLOK: `${SITE_URL}/botiga/gracies`,
-    DS_MERCHANT_URLKO: `${SITE_URL}/botiga/${obraSlug}?pagament=ko`,
+    DS_MERCHANT_URLOK: `${SITE_URL}/obres/gracies`,
+    DS_MERCHANT_URLKO: `${SITE_URL}/obres/${obraSlug}?pagament=ko`,
     DS_MERCHANT_MERCHANTDATA: obraId,
     DS_MERCHANT_PRODUCTDESCRIPTION: (obra.titol ?? 'Obra').slice(0, 125),
     DS_MERCHANT_CONSUMERLANGUAGE: '003', // catalán

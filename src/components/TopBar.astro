@@ -1,0 +1,38 @@
+---
+import { GALERIA } from '../lib/galeria';
+---
+<div class="topbar">
+  <div class="container topbar-inner">
+    <p>
+      <a href={GALERIA.mapa} target="_blank" rel="noopener">{GALERIA.adreca} · Girona</a>
+      <span class="avui" data-horari={JSON.stringify(GALERIA.horari)}></span>
+    </p>
+  </div>
+</div>
+
+<script>
+  // L'estat "obert avui" es calcula al navegador perquè la web és estàtica
+  const el = document.querySelector<HTMLElement>('.topbar .avui');
+  if (el) {
+    const horari: Record<string, string> = JSON.parse(el.dataset.horari ?? '{}');
+    const ara = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
+    const avui = horari[String(ara.getDay())];
+    el.textContent = avui
+      ? ` · Obert avui ${avui.replace(' · ', ' i ')}`
+      : ' · Avui tancat · Obrim de dimarts a dissabte';
+  }
+</script>
+
+<style>
+  .topbar {
+    background: var(--calc);
+    font-family: var(--font-sans);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--tinta);
+  }
+  .topbar-inner { display: flex; justify-content: space-between; align-items: center; min-height: 2.1rem; padding-top: 0.15rem; }
+  .topbar a:hover { text-decoration: underline; }
+  @media (max-width: 600px) { .topbar { font-size: 0.58rem; letter-spacing: 0.12em; } .topbar-inner { justify-content: center; text-align: center; } }
+</style>

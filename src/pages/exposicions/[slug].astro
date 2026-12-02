@@ -1,73 +1,176 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import ArtworkCard from '../../components/ArtworkCard.astro';
+import AgendaList from '../../components/AgendaList.astro';
 import { getExposicions, getExposicioBySlug } from '../../lib/sanity';
+import { img, srcset, rangDates, colorExposicio, avuiISO } from '../../lib/galeria';
 import { toHTML } from '@portabletext/to-html';
 
 export async function getStaticPaths() {
   const exps = await getExposicions();
-  return exps.map(e => ({ params: { slug: e.slug } }));
+  return exps.map((e) => ({ params: { slug: e.slug } }));
 }
 
 const { slug } = Astro.params;
-const exp = await getExposicioBySlug(slug);
+const exp = await getExposicioBySlug(slug!);
 if (!exp) return Astro.redirect('/exposicions');
 
-const formatDate = (d: string) => new Date(d).toLocaleDateString('ca-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+const color = colorExposicio(exp.color);
+const avui = avuiISO();
+const estat = exp.dataInici > avui ? 'Propera exposició' : !exp.dataFi || exp.dataFi >= avui ? 'Exposició actual' : 'Exposició anterior';
+const dates = rangDates(exp.dataInici, exp.dataFi ?? undefined);
+const subtitol = exp.subtitol || exp.artistes?.map((a) => a.nom).join(' · ');
+
+// Dues imatges sota la capçalera: principal + portada o primera de la galeria
+const fotos = [...new Set([exp.imatgePrincipal, exp.portada, ...(exp.imatges ?? [])].filter(Boolean) as string[])];
+const capcalera = fotos.slice(0, 2);
+const galeria = fotos.slice(2);
+
+const obres = exp.obres ?? [];
+const activitats = (exp.activitats ?? []).filter((a) => a.data >= avui);
+const textDescripcio = exp.descripcio ? toHTML(exp.descripcio as never) : '';
 ---
 
-<Layout title={exp.titol} description={exp.descripcio?.[0]?.children?.[0]?.text ?? ''} image={exp.imatgePrincipal}>
-  <article class="section">
+<Layout title={exp.titol} description={exp.entradeta || exp.descripcioBreve || `${exp.titol}. ${dates}. Espai Barri Vell, Girona.`} image={exp.portada ?? exp.imatgePrincipal} header={color} sensePreheader>
+  <section class="cap" style={`--bg:${color.bg};--fg:${color.fg}`}>
     <div class="container">
-      <p class="breadcrumb"><a href="/exposicions">Exposicions</a> / {exp.titol}</p>
-      {exp.imatgePrincipal && <img src={exp.imatgePrincipal} alt={exp.titol} class="hero-image" />}
-      <div class="exp-layout">
-        <div class="exp-content">
-          <h1>{exp.titol}</h1>
-          <p class="exp-dates">{formatDate(exp.dataInici)}{exp.dataFi && ` — ${formatDate(exp.dataFi)}`}</p>
-          {exp.descripcio && <div class="prose" set:html={toHTML(exp.descripcio)} />}
+      <p class="eyebrow">{estat} · {rangDates(exp.dataInici, exp.dataFi ?? undefined, ' · ')}</p>
+      <h1>{exp.titol}</h1>
+      {subtitol && <p class="sub"><em>{subtitol}</em></p>}
+    </div>
+  </section>
+
+  {capcalera.length > 0 && (
+    <div class:list={['fotos', { una: capcalera.length === 1 }]}>
+      {capcalera.map((f, i) => (
+        <img src={img(f, 1400)} srcset={srcset(f, [700, 1000, 1400, 2000])} sizes={capcalera.length === 1 ? '100vw' : '(max-width: 700px) 100vw, 50vw'} alt={i === 0 ? exp.titol : ''} loading={i === 0 ? 'eager' : 'lazy'} />
+      ))}
+    </div>
+  )}
+
+  <section class="section">
+    <div class="container cos">
+      <aside class="fitxa">
+        {exp.artistes && exp.artistes.length > 0 && (
+          <div>
+            <h2 class="eyebrow">{exp.artistes.length > 1 ? 'Artistes' : 'Artista'}</h2>
+            <p>{exp.artistes.map((a, i) => <>{i > 0 && ', '}<a class="u" href={`/artistes/${a.slug}`}>{a.nom}</a></>)}</p>
+          </div>
+        )}
+        <div>
+          <h2 class="eyebrow">Dates</h2>
+          <p>{dates}</p>
         </div>
-        {exp.artistes?.length > 0 && (
-          <aside class="exp-sidebar">
-            <h3>Artistes</h3>
-            <ul class="artistes-list">
-              {exp.artistes.map(a => (
-                <li>
-                  <a href={`/artistes/${a.slug}`}>
-                    {a.foto && <img src={a.foto} alt={a.nom} />}
-                    <span>{a.nom}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </aside>
+        <div>
+          <h2 class="eyebrow">Lloc</h2>
+          <p>{exp.lloc || 'Plaça dels Lledoners, 1, Girona'}</p>
+        </div>
+        {exp.suport && (
+          <div>
+            <h2 class="eyebrow">Amb el suport de</h2>
+            <p>{exp.suport}</p>
+          </div>
+        )}
+        <div class="accions">
+          {obres.length > 0 && <a class="btn btn-negre btn-block" href={`/obres?exposicio=${exp.slug}`}>Obres de l'exposició</a>}
+          {exp.fullDeSala && <a class="btn btn-block" href={exp.fullDeSala} target="_blank" rel="noopener">Full de sala (PDF)</a>}
+        </div>
+      </aside>
+
+      <div class="text">
+        {exp.entradeta && <p class="entradeta">{exp.entradeta}</p>}
+        {textDescripcio && <div class="prose" set:html={textDescripcio} />}
+        {!exp.entradeta && !textDescripcio && exp.descripcioBreve && <p class="entradeta">{exp.descripcioBreve}</p>}
+
+        {exp.destacat?.imatge && (
+          <figure class="destacat">
+            <img src={img(exp.destacat.imatge, 600)} alt={exp.destacat.titol ?? ''} loading="lazy" />
+            <figcaption>
+              {exp.destacat.titol && <span class="eyebrow">{exp.destacat.titol}</span>}
+              {exp.destacat.peu && <em>{exp.destacat.peu}</em>}
+            </figcaption>
+          </figure>
         )}
       </div>
-      {exp.imatges?.length > 1 && (
-        <div class="exp-gallery grid-3">
-          {exp.imatges.slice(1).map((url: string) => (
-            <img src={url} alt={exp.titol} loading="lazy" />
-          ))}
-        </div>
-      )}
     </div>
-  </article>
+  </section>
+
+  {obres.length > 0 && (
+    <section class="section section-calc">
+      <div class="container">
+        <div class="section-head">
+          <h2>Obres a l'exposició</h2>
+          {obres.length > 4 && <a class="link" href={`/obres?exposicio=${exp.slug}`}>Veure-les totes</a>}
+        </div>
+        <div class="grid-obres cols-4">
+          {obres.slice(0, 4).map((o) => <ArtworkCard obra={o} variant="breu" marc="blanc" />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {galeria.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <h2 class="galeria-titol">Imatges de l'exposició</h2>
+        <div class="galeria">
+          {galeria.map((f) => <img src={img(f, 900)} srcset={srcset(f, [500, 900, 1300])} sizes="(max-width: 700px) 100vw, 33vw" alt="" loading="lazy" />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {activitats.length > 0 && (
+    <section class="section">
+      <div class="container agenda-grid">
+        <div>
+          <span class="eyebrow">Al voltant de l'exposició</span>
+          <h2>Converses i tallers</h2>
+        </div>
+        <AgendaList activitats={activitats} dreta="reserva" />
+      </div>
+    </section>
+  )}
 </Layout>
 
 <style>
-  .breadcrumb { font-size: 0.8rem; color: var(--color-gray-light); margin-bottom: 1.5rem; }
-  .breadcrumb a { color: var(--color-gray-dark); }
-  .hero-image { width: 100%; max-height: 500px; object-fit: cover; margin-bottom: var(--spacing-md); }
-  .exp-layout { display: grid; grid-template-columns: 1fr 280px; gap: var(--spacing-lg); }
-  h1 { margin-bottom: 0.75rem; }
-  .exp-dates { font-size: 0.875rem; color: var(--color-gray-light); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--spacing-sm); }
-  .prose { font-size: 1rem; line-height: 1.8; color: var(--color-gray-dark); }
-  .prose p { margin-bottom: 1em; }
-  .exp-sidebar h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-gray-light); margin-bottom: 1rem; }
-  .artistes-list { list-style: none; }
-  .artistes-list li { margin-bottom: 0.75rem; }
-  .artistes-list a { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
-  .artistes-list img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-  .exp-gallery { margin-top: var(--spacing-lg); }
-  .exp-gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
-  @media (max-width: 768px) { .exp-layout { grid-template-columns: 1fr; } }
+  .cap { background: var(--bg); color: var(--fg); padding: var(--s4) 0 var(--s5); }
+  .cap .eyebrow { color: inherit; opacity: 0.85; margin-bottom: 1rem; }
+  .cap h1 { font-size: clamp(2.4rem, 6.4vw, 4.6rem); line-height: 1.02; max-width: 14em; margin-bottom: 1.2rem; }
+  .sub { font-size: clamp(1rem, 1.6vw, 1.15rem); }
+
+  .fotos { display: grid; grid-template-columns: 1fr 1fr; background: var(--placeholder); }
+  .fotos.una { grid-template-columns: 1fr; }
+  .fotos img { width: 100%; height: clamp(260px, 38vw, 520px); object-fit: cover; }
+  .fotos.una img { height: clamp(260px, 45vw, 620px); }
+
+  .cos { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 1.5fr); gap: var(--s5); align-items: start; }
+  .fitxa { display: flex; flex-direction: column; gap: 1.1rem; font-size: 0.88rem; }
+  .fitxa .eyebrow { margin-bottom: 0.15rem; }
+  .u { border-bottom: 1px solid currentColor; }
+  .u:hover { opacity: 0.65; }
+  .accions { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.6rem; }
+
+  .entradeta { font-size: clamp(1.05rem, 1.5vw, 1.2rem); line-height: 1.6; margin-bottom: 1.3rem; }
+  .text .prose { font-size: 0.9rem; }
+  .destacat { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: var(--s3); align-items: end; background: var(--calc); padding: var(--s3); margin-top: var(--s4); }
+  .destacat img { width: 100%; height: auto; }
+  .destacat figcaption { font-size: 0.82rem; color: var(--gris); }
+  .destacat .eyebrow { color: var(--tinta); }
+
+  .galeria-titol { margin-bottom: var(--s3); }
+  .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+  .galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+
+  .agenda-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: var(--s4) var(--s5); }
+
+  @media (max-width: 860px) {
+    .cos, .agenda-grid { grid-template-columns: 1fr; gap: var(--s4); }
+    .galeria { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .fotos { grid-template-columns: 1fr; }
+    .fotos img { height: 62vw; }
+    .destacat { grid-template-columns: 1fr; }
+  }
 </style>
