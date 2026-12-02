@@ -1,168 +1,217 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import BlogCard from '../components/BlogCard.astro';
-import { getExposicioHero, getPosts } from '../lib/sanity';
+import ArtworkCard from '../components/ArtworkCard.astro';
+import AgendaList from '../components/AgendaList.astro';
+import { getExposicioDestacada, getObres, getActivitats, getArtistes, getPaginaEspai } from '../lib/sanity';
+import { GALERIA, img, srcset, rangDates, colorExposicio, avuiISO, mailto } from '../lib/galeria';
 
-const expo = await getExposicioHero();
-const posts = await getPosts();
-const postsRecents = posts.slice(0, 8);
+const [expo, obres, activitats, artistes, espai] = await Promise.all([
+  getExposicioDestacada(), getObres(), getActivitats(), getArtistes(), getPaginaEspai(),
+]);
 
-// "09/04 - 30/05, 2026" a partir de dataInici/dataFi
-function ddmm(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-const anyExpo = expo?.dataFi ? new Date(expo.dataFi).getFullYear() : (expo?.dataInici ? new Date(expo.dataInici).getFullYear() : '');
-const dates = expo ? [ddmm(expo.dataInici), ddmm(expo.dataFi)].filter(Boolean).join(' - ') + (anyExpo ? `, ${anyExpo}` : '') : '';
-const nomArtista = expo?.artistes?.map((a: { nom: string }) => a.nom).join(' · ');
+const color = colorExposicio(expo?.color);
+const etiquetaExpo = { actual: 'Ara a la galeria', propera: 'Propera exposició', anterior: 'Última exposició' }[expo?.estat ?? 'actual'];
+const subtitol = expo?.subtitol || expo?.artistes?.map((a) => a.nom).join(' · ');
+
+// Obres disponibles: primer les de l'exposició destacada, després les més noves
+const disponibles = obres.filter((o) => !o.sold);
+const deLExpo = expo ? disponibles.filter((o) => o.exposicio?._id === expo._id) : [];
+// Una obra per artista (les més noves), perquè la portada mostri varietat
+const vistos = new Set<string>();
+const unaPerArtista = disponibles.filter((o) => o.img && !deLExpo.includes(o)).filter((o) => {
+  const k = o.artista?._id ?? o._id;
+  if (vistos.has(k)) return false;
+  vistos.add(k);
+  return true;
+});
+const destacades = [...deLExpo.filter((o) => o.img).slice(0, 2), ...unaPerArtista, ...disponibles.filter((o) => o.img)]
+  .filter((o, i, arr) => arr.indexOf(o) === i)
+  .slice(0, 4);
+
+const avui = avuiISO();
+const properes = activitats.filter((a) => a.data >= avui).slice(0, 3);
+
+// Artistes: tots els que tenen obra disponible o han exposat; els de l'exposició actual, en cursiva
+const idsExpo = new Set(expo?.estat === 'actual' ? (expo.artistes ?? []).map((a) => a._id) : []);
+const imatgeVisita = espai?.imatges?.[0];
 ---
 
-<Layout title="Inici" description="Espai Barri Vell — Espai d'art al cor de Girona. Exposicions, artistes i obra original.">
-  <!-- Hero: exposició actual (wireframe) -->
-  {expo ? (
-    <section class="hero-expo">
-      <a class="hero-left" href={`/exposicions/${expo.slug}`}>
-        <div class="hero-left-inner">
-          <h1 class="hero-name">{nomArtista || expo.titol}</h1>
-          {nomArtista && <p class="hero-expo-title">{expo.titol}</p>}
-          {dates && <p class="hero-dates">{dates}</p>}
-        </div>
-      </a>
-      <a class="hero-right" href={`/exposicions/${expo.slug}`} aria-label={expo.titol}>
+<Layout title="Inici" image={expo?.portada}>
+  {expo && (
+    <section class="hero" style={`--hero-bg:${color.bg};--hero-fg:${color.fg}`}>
+      <a class="hero-img" href={`/exposicions/${expo.slug}`} tabindex="-1" aria-hidden="true">
         {expo.portada
-          ? <img src={expo.portada} alt={expo.titol} loading="eager" />
-          : <div class="hero-noimage"></div>
-        }
+          ? <img src={img(expo.portada, 1400)} srcset={srcset(expo.portada, [700, 1000, 1400, 2000])} sizes="(max-width: 860px) 100vw, 65vw" alt="" loading="eager" fetchpriority="high" />
+          : <div class="placeholder">Imatge</div>}
       </a>
-    </section>
-  ) : (
-    <section class="hero-fallback">
-      <div class="container">
-        <h1>Espai d'art al cor de Girona</h1>
+      <div class="hero-panel">
+        <span class="eyebrow">{etiquetaExpo}</span>
+        <h1>{expo.titol}</h1>
+        {subtitol && <p class="hero-sub"><em>{subtitol}</em></p>}
+        <p class="hero-dates">{rangDates(expo.dataInici, expo.dataFi ?? undefined, ' · ')}</p>
         <div class="hero-actions">
-          <a href="/exposicions" class="btn btn-primary">Exposicions</a>
-          <a href="/botiga" class="btn">Botiga</a>
+          <a class="btn btn-negre" href={`/exposicions/${expo.slug}`}>Veure l'exposició</a>
+          {deLExpo.length > 0
+            ? <a class="btn" href={`/obres?exposicio=${expo.slug}`}>Obres disponibles</a>
+            : <a class="btn" href="/obres">Obres disponibles</a>}
         </div>
       </div>
     </section>
   )}
 
-  <!-- Actualitat (wireframe: carrusel de notícies) -->
-  <section class="section">
-    <div class="container">
-      <h2 class="section-title reveal">Actualitat</h2>
-      <div class="news-scroller reveal" id="news-scroller">
-        {postsRecents.map(post => (
-          <div class="news-item">
-            <BlogCard {...post} />
+  {destacades.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="eyebrow">Obres</span>
+            <h2>Disponibles ara</h2>
           </div>
-        ))}
+          <a class="link" href="/obres">Veure totes les obres</a>
+        </div>
+        <div class="grid-obres cols-4 reveal">
+          {destacades.map((obra) => <ArtworkCard obra={obra} />)}
+        </div>
       </div>
-      <div class="news-controls reveal">
-        <a href="/blog" class="news-more">Veure més</a>
-        <button class="news-arrow" id="news-prev" aria-label="Anterior">&#8592;</button>
-        <button class="news-arrow" id="news-next" aria-label="Següent">&#8594;</button>
+    </section>
+  )}
+
+  {properes.length > 0 && (
+    <section class="section section-calc">
+      <div class="container agenda-grid reveal">
+        <div>
+          <span class="eyebrow">Agenda</span>
+          <h2>A la galeria</h2>
+          <p class="agenda-intro">Converses, tallers i trobades al voltant de cada exposició. Places limitades.</p>
+          <a class="link" href="/agenda">Tota l'agenda</a>
+        </div>
+        <AgendaList activitats={properes} />
+      </div>
+    </section>
+  )}
+
+  {artistes.length > 0 && (
+    <section class="section">
+      <div class="container reveal">
+        <span class="eyebrow">Artistes</span>
+        <h2 class="artistes-titol">Art viu dels territoris de parla catalana</h2>
+        <ul class="artistes">
+          {artistes.map((a) => (
+            <li><a href={`/artistes/${a.slug}`} class:list={{ actual: idsExpo.has(a._id) }}>{a.nom}</a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="serveis" aria-label="Comprar a la galeria">
+    <div class="container serveis-grid">
+      <div>
+        <span class="eyebrow">Des de qualsevol lloc</span>
+        <h2>Enviament assegurat</h2>
+        <p>Embalatge professional i seguiment fins a casa vostra. Certificat d'autenticitat signat per l'artista.</p>
+      </div>
+      <div>
+        <span class="eyebrow">Sense presses</span>
+        <h2>Paga en 3, 6, 9 o 12 mesos</h2>
+        <p>Amb targeta, a través de Plazox. També a la galeria.</p>
+      </div>
+      <div>
+        <span class="eyebrow">Assessorament</span>
+        <h2>Us ajudem a triar</h2>
+        <p>Imatges de l'obra a la vostra paret, mides, llum. Gratuït i sense compromís.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="visita">
+    <div class="visita-img">
+      {imatgeVisita
+        ? <img src={img(imatgeVisita, 1200)} srcset={srcset(imatgeVisita, [600, 900, 1200, 1600])} sizes="(max-width: 860px) 100vw, 53vw" alt="La sala d'Espai Barri Vell" loading="lazy" />
+        : <div class="placeholder">Imatge</div>}
+    </div>
+    <div class="visita-text reveal">
+      <span class="eyebrow">Visita</span>
+      <h2>Al costat del Museu d'Art</h2>
+      <p class="adreca">{GALERIA.adreca}<br />{GALERIA.cp}</p>
+      <dl class="hores">
+        <dt>Dt a dv</dt><dd>10 a 13 h · 15 a 18 h</dd>
+        <dt>Dissabte</dt><dd>11 a 19 h</dd>
+      </dl>
+      <div class="visita-actions">
+        <a class="btn" href={GALERIA.mapa} target="_blank" rel="noopener">Com arribar</a>
+        <a class="btn" href={mailto('Visita privada', "Hola, voldríem concertar una visita privada a la galeria.\n\nDia i hora que ens anirien bé:\nNombre de persones:\nTelèfon:")}>Visita privada</a>
       </div>
     </div>
   </section>
 </Layout>
 
-<script>
-  const scroller = document.getElementById('news-scroller');
-  const step = () => (scroller?.querySelector('.news-item')?.clientWidth ?? 300) + 24;
-  document.getElementById('news-prev')?.addEventListener('click', () => scroller?.scrollBy({ left: -step(), behavior: 'smooth' }));
-  document.getElementById('news-next')?.addEventListener('click', () => scroller?.scrollBy({ left: step(), behavior: 'smooth' }));
-</script>
-
 <style>
-  /* ─── Hero exposició: meitat blava amb tall diagonal + imatge ── */
-  .hero-expo {
+  /* ── Hero ───────────────────────────────── */
+  .hero {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    min-height: 480px;
+    grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+    min-height: min(78vh, 640px);
   }
-  .hero-left {
-    background: var(--color-brand-blue);
-    clip-path: polygon(0 9%, 100% 0, 100% 100%, 0 100%);
+  .hero-img { display: block; position: relative; background: var(--placeholder); }
+  .hero-img img, .hero-img .placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-panel {
+    background: var(--hero-bg);
+    color: var(--hero-fg);
     display: flex;
-    align-items: center;
-    text-decoration: none;
-  }
-  .hero-left:hover { text-decoration: none; }
-  .hero-left-inner { padding: var(--spacing-lg) var(--spacing-md) var(--spacing-lg) max(var(--spacing-md), calc((100vw - var(--container-max)) / 2 + var(--spacing-md))); }
-  .hero-name {
-    font-size: clamp(2.5rem, 6vw, 4.25rem);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: var(--color-ink);
-    margin-bottom: var(--spacing-sm);
-    line-height: 1.05;
-  }
-  .hero-expo-title { font-size: clamp(1.25rem, 2.5vw, 1.6rem); color: var(--color-ink); margin-bottom: 0.5rem; }
-  .hero-dates { font-size: 1rem; color: rgba(22, 22, 22, 0.72); }
-  .hero-right { display: block; }
-  .hero-right img, .hero-noimage {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .hero-noimage { background: var(--color-cream); }
-
-  @media (max-width: 768px) {
-    .hero-expo { grid-template-columns: 1fr; min-height: unset; }
-    .hero-left { clip-path: polygon(0 4%, 100% 0, 100% 100%, 0 100%); }
-    .hero-left-inner { padding: var(--spacing-lg) var(--spacing-sm); }
-    .hero-right { min-height: 300px; }
-  }
-
-  /* ─── Fallback hero ── */
-  .hero-fallback { padding: var(--spacing-xl) 0; border-bottom: 1px solid var(--color-border); }
-  .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: var(--spacing-md); }
-
-  /* ─── Actualitat: carrusel ── */
-  .news-scroller {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: clamp(260px, 30%, 360px);
-    gap: 1.5rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding-bottom: 0.5rem;
-    scrollbar-width: none;
-  }
-  .news-scroller::-webkit-scrollbar { display: none; }
-  .news-item { scroll-snap-align: start; }
-
-  .news-controls {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-top: var(--spacing-sm);
+    flex-direction: column;
     justify-content: center;
+    padding: var(--s5) clamp(1.5rem, 4vw, 3.5rem);
   }
-  .news-more {
-    background: var(--color-brand-yellow);
-    color: var(--color-ink);
-    font-weight: 800;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 0.65rem 1.4rem;
-    text-decoration: none;
+  .hero-panel .eyebrow { color: inherit; opacity: 0.85; margin-bottom: 1.4rem; }
+  .hero-panel h1 { font-size: clamp(2.2rem, 4.2vw, 3.3rem); line-height: 1.05; margin-bottom: 1.2rem; }
+  .hero-sub { font-size: 1rem; line-height: 1.5; margin-bottom: 0.9rem; max-width: 22em; }
+  .hero-dates { font-family: var(--font-sans); font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 2rem; }
+  .hero-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; }
+  .hero-actions .btn { min-width: 14rem; }
+  .hero-actions .btn:not(.btn-negre) { border-color: var(--hero-fg); color: var(--hero-fg); }
+  .hero-actions .btn:not(.btn-negre):hover { background: var(--hero-fg); color: var(--hero-bg); }
+
+  /* ── Agenda ─────────────────────────────── */
+  .agenda-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: var(--s4) var(--s5); }
+  .agenda-intro { font-size: 0.88rem; color: var(--gris); margin: 1rem 0 1.4rem; max-width: 22em; }
+
+  /* ── Artistes ───────────────────────────── */
+  .artistes-titol { margin-bottom: var(--s4); }
+  .artistes { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem var(--s3); font-size: 1.05rem; }
+  .artistes a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .artistes .actual { font-style: italic; }
+
+  /* ── Serveis ────────────────────────────── */
+  .serveis { background: var(--tinta); color: var(--blanc); padding: var(--s5) 0; }
+  .serveis-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
+  .serveis .eyebrow { color: var(--groc); }
+  .serveis h2 { font-size: 0.95rem; letter-spacing: 0.14em; margin-bottom: 0.7rem; }
+  .serveis p { font-size: 0.84rem; color: rgba(255, 255, 255, 0.78); max-width: 24em; }
+
+  /* ── Visita ─────────────────────────────── */
+  .visita { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 480px; }
+  .visita-img { position: relative; background: var(--placeholder); min-height: 320px; }
+  .visita-img img, .visita-img .placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .visita-text { padding: var(--s5) clamp(1.5rem, 5vw, 4.5rem); display: flex; flex-direction: column; justify-content: center; }
+  .visita-text h2 { max-width: 12em; margin-bottom: 1.4rem; }
+  .adreca { margin-bottom: 1.4rem; }
+  .hores { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.35rem 1rem; margin-bottom: 2rem; font-size: 0.9rem; }
+  .hores dt { font-family: var(--font-sans); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; padding-top: 0.25rem; }
+  .visita-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+  @media (max-width: 1000px) {
+    .artistes { grid-template-columns: repeat(3, 1fr); }
   }
-  .news-more:hover { text-decoration: none; filter: brightness(0.95); }
-  .news-arrow {
-    background: var(--color-brand-red);
-    color: var(--color-paper);
-    border: none;
-    width: 38px;
-    height: 38px;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: filter 0.2s;
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; min-height: 0; }
+    .hero-img { aspect-ratio: 4 / 3; }
+    .hero-panel { padding: var(--s4) var(--gutter) var(--s5); }
+    .agenda-grid { grid-template-columns: 1fr; }
+    .artistes { grid-template-columns: repeat(2, 1fr); font-size: 0.95rem; }
+    .serveis-grid { grid-template-columns: 1fr; gap: var(--s3); }
+    .visita { grid-template-columns: 1fr; }
+    .visita-img { aspect-ratio: 4 / 3; min-height: 0; }
+    .visita-text { padding: var(--s5) var(--gutter); }
   }
-  .news-arrow:hover { filter: brightness(0.9); }
 </style>

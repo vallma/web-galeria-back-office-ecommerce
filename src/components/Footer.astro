@@ -1,125 +1,150 @@
 ---
-import Logo from './Logo.astro';
-const currentYear = new Date().getFullYear();
-
-const navItems = [
-  { href: '/artistes', label: 'Artistes' },
-  { href: '/exposicions', label: 'Exposicions' },
-  { href: '/botiga', label: 'Botiga' },
-  { href: '/blog', label: 'Notícies' },
-  { href: '/espai', label: 'Espai' },
-  { href: '/contacte', label: 'Contacte' },
-];
-const legalItems = [
-  { href: '/avis-legal', label: 'Condicions generals' },
-  { href: '/politica-privacitat', label: 'Política de privacitat' },
-  { href: '/cookies', label: 'Cookies' },
-];
+import { GALERIA, mailto } from '../lib/galeria';
+const any = new Date().getFullYear();
 ---
 <footer class="site-footer">
-  <div class="container footer-grid">
-    <!-- Marca + newsletter (wireframe) -->
-    <div class="footer-brand">
-      <div class="footer-logo"><Logo showText={true} /></div>
-      <p class="footer-news-text">Uneix-te a la nostra comunitat i subscriu-te al butlletí per estar al dia de totes les novetats.</p>
-      <form class="footer-form" action="#" method="post">
-        <input type="email" name="email" placeholder="El teu correu electrònic" required aria-label="Correu electrònic" />
-        <button type="submit" class="footer-sub">Subscriu-te</button>
+  <div class="container">
+    <section class="newsletter" aria-labelledby="carta-titol">
+      <div>
+        <h2 id="carta-titol" class="nl-titol">Carta de la galeria</h2>
+        <p class="nl-text">Una carta al mes. Exposicions, obres noves i invitacions a les inauguracions.</p>
+      </div>
+      <form class="nl-form" id="nl-form" action={mailto('Alta a la carta de la galeria')} method="get">
+        <label for="nl-email" class="sr-only">El vostre correu</label>
+        <input id="nl-email" type="email" name="email" placeholder="El vostre correu" required autocomplete="email" />
+        <button type="submit">Subscriu-me</button>
       </form>
+    </section>
+
+    <div class="footer-cols">
+      <div>
+        <h2 class="col-titol">Visita</h2>
+        <p>{GALERIA.adreca}<br />{GALERIA.cp}</p>
+        <p class="horari">Dimarts a divendres<br /><span>10 a 13 h · 15 a 18 h</span></p>
+        <p class="horari">Dissabte<br /><span>11 a 19 h</span></p>
+        <a class="u" href={GALERIA.mapa} target="_blank" rel="noopener">Com arribar</a>
+      </div>
+      <nav aria-labelledby="f-galeria">
+        <h2 class="col-titol" id="f-galeria">La galeria</h2>
+        <ul>
+          <li><a href="/la-galeria">Qui som</a></li>
+          <li><a href="/exposicions">Exposicions</a></li>
+          <li><a href="/artistes">Artistes</a></li>
+          <li><a href="/agenda">Agenda</a></li>
+          <li><a href="/revista">Revista</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="f-comprar">
+        <h2 class="col-titol" id="f-comprar">Comprar</h2>
+        <ul>
+          <li><a href="/obres">Totes les obres</a></li>
+          <li><a href="/comprar#assessorament">Assessorament gratuït</a></li>
+          <li><a href="/comprar#pagament">Pagament en 3, 6, 9 o 12 mesos</a></li>
+          <li><a href="/comprar#enviaments">Enviaments</a></li>
+          <li><a href="/comprar#devolucions">Devolucions</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="f-contacte">
+        <h2 class="col-titol" id="f-contacte">Contacte</h2>
+        <ul>
+          <li><a href={`mailto:${GALERIA.email}`}>{GALERIA.email}</a></li>
+          <li><a href={GALERIA.telefonHref}>{GALERIA.telefon}</a></li>
+          <li><a href={GALERIA.whatsapp} target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href={GALERIA.instagram} target="_blank" rel="noopener">Instagram</a></li>
+        </ul>
+      </nav>
     </div>
 
-    <!-- Adreça i horaris -->
-    <div class="footer-info">
-      <p><strong>Adreça</strong> Plaça dels Lledoners, 1, 17004 Girona</p>
-      <p><strong>Horaris</strong> Dimarts – Divendres: 10–13h i 15–19h</p>
-      <p>Dissabtes 11–19h · Tancat diumenges i dilluns</p>
-      <p><a href="tel:+34648869034">+34 648 869 034</a> · <a href="mailto:espaibarrivell@gmail.com">espaibarrivell@gmail.com</a></p>
+    <div class="footer-bottom">
+      <a href="/" aria-label="Espai Barri Vell · Inici"><img src="/img/logo-ebv.webp" alt="" width="64" height="80" loading="lazy" /></a>
+      <ul class="legal">
+        <li>© {any}</li>
+        <li><a href="/avis-legal">Avís legal</a></li>
+        <li><a href="/privacitat">Privacitat</a></li>
+        <li><a href="/galetes">Galetes</a></li>
+      </ul>
     </div>
-
-    <!-- Navegació -->
-    <nav class="footer-col" aria-label="Navegació del peu">
-      <ul>
-        {navItems.map(item => <li><a href={item.href}>{item.label}</a></li>)}
-      </ul>
-    </nav>
-
-    <!-- Legal -->
-    <nav class="footer-col" aria-label="Enllaços legals">
-      <ul>
-        {legalItems.map(item => <li><a href={item.href}>{item.label}</a></li>)}
-      </ul>
-    </nav>
-  </div>
-
-  <div class="footer-bottom container">
-    <p>&copy; {currentYear} Espai Barri Vell. Tots els drets reservats.</p>
   </div>
 </footer>
 
+<script>
+  // Sense proveïdor de butlletí encara: l'alta s'envia per correu a la galeria
+  const form = document.getElementById('nl-form') as HTMLFormElement | null;
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = (form.querySelector('input[type=email]') as HTMLInputElement).value.trim();
+    const url = new URL(form.action);
+    url.searchParams.set('body', `Vull rebre la carta de la galeria a: ${email}`);
+    window.location.href = url.toString().replace(/\+/g, '%20');
+  });
+</script>
+
 <style>
-  /* Wireframe: footer sobre fons teal corporatiu */
-  .site-footer {
-    background: var(--color-brand-teal);
-    color: var(--color-paper);
-    padding-top: var(--spacing-lg);
-    margin-top: var(--spacing-xl);
-  }
-  .footer-grid {
+  .site-footer { background: var(--calc); padding: var(--s5) 0 var(--s4); }
+
+  .newsletter {
     display: grid;
-    grid-template-columns: 1.4fr 1.4fr 0.8fr 1fr;
-    gap: var(--spacing-md);
-    padding-bottom: var(--spacing-md);
-    align-items: start;
+    grid-template-columns: 1fr minmax(280px, 430px);
+    gap: var(--s3) var(--s5);
+    align-items: center;
+    padding-bottom: var(--s4);
+    border-bottom: 1px solid var(--linia);
   }
-  .footer-logo :global(svg) { height: 96px; width: auto; }
-  .footer-news-text { font-size: 0.8rem; margin: 1rem 0 0.75rem; max-width: 280px; }
-  .footer-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .footer-form input {
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--color-paper);
-    background: var(--color-paper);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
-    min-width: 190px;
-    outline: none;
+  .nl-titol { font-size: 1.05rem; letter-spacing: 0.16em; margin-bottom: 0.6rem; }
+  .nl-text { font-size: 0.85rem; color: var(--gris); max-width: 30em; }
+  .nl-form { display: flex; }
+  .nl-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.85rem 1rem 0.75rem;
+    border: 1px solid var(--tinta);
+    border-right: 0;
+    background: var(--blanc);
+    font-size: 0.85rem;
+    border-radius: 0;
   }
-  .footer-sub {
-    background: var(--color-brand-orange);
-    color: var(--color-ink);
-    border: none;
-    padding: 0.6rem 1.2rem;
+  .nl-form input::placeholder { color: var(--gris-clar); }
+  .nl-form button {
+    background: var(--tinta);
+    color: var(--blanc);
+    border: 1px solid var(--tinta);
+    padding: 0.8rem 1.4rem 0.7rem;
     font-family: var(--font-sans);
-    font-weight: 800;
-    font-size: 0.75rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
     cursor: pointer;
-    transition: filter 0.2s;
   }
-  .footer-sub:hover { filter: brightness(0.92); }
+  .nl-form button:hover { background: #333; }
 
-  .footer-info { font-size: 0.85rem; line-height: 1.7; }
-  .footer-info p { margin-bottom: 0.4rem; }
-  .footer-info strong { font-weight: 800; }
-  .footer-info a { color: var(--color-paper); }
-
-  .footer-col ul { list-style: none; }
-  .footer-col li { margin-bottom: 0.45rem; }
-  .footer-col a { font-size: 0.85rem; color: var(--color-paper); }
-  .footer-col a:hover { text-decoration: underline; }
-
-  .footer-bottom {
-    border-top: 1px solid rgba(255, 255, 255, 0.25);
-    padding: var(--spacing-sm) var(--spacing-md);
-    text-align: center;
+  .footer-cols {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--s4) var(--s3);
+    padding: var(--s4) 0 var(--s5);
+    border-bottom: 1px solid var(--linia);
+    font-size: 0.85rem;
+    line-height: 1.75;
   }
-  .footer-bottom p { font-size: 0.75rem; color: rgba(255, 255, 255, 0.75); }
+  .col-titol { font-size: 0.68rem; letter-spacing: 0.22em; margin-bottom: 1rem; }
+  .footer-cols ul { list-style: none; }
+  .footer-cols a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .footer-cols p + p { margin-top: 0.6rem; }
+  .horari span { color: var(--gris); }
+  .u { display: inline-block; margin-top: 0.8rem; border-bottom: 1px solid currentColor; }
 
-  @media (max-width: 900px) {
-    .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s3); padding-top: var(--s3); }
+  .footer-bottom img { width: 64px; }
+  .legal { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; list-style: none; font-family: var(--font-sans); font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gris); }
+  .legal a:hover { color: var(--tinta); }
+
+  @media (max-width: 860px) {
+    .newsletter { grid-template-columns: 1fr; }
+    .footer-cols { grid-template-columns: 1fr 1fr; }
   }
-  @media (max-width: 600px) {
-    .footer-grid { grid-template-columns: 1fr; }
+  @media (max-width: 480px) {
+    .footer-cols { grid-template-columns: 1fr; gap: var(--s3); }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
   }
 </style>

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/botiga",
+      "destination": "/obres",
+      "permanent": true
+    },
+    {
+      "source": "/botiga/:slug",
+      "destination": "/obres/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "destination": "/revista",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/revista/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/espai",
+      "destination": "/la-galeria",
+      "permanent": true
+    },
+    {
+      "source": "/politica-privacitat",
+      "destination": "/privacitat",
+      "permanent": true
+    },
+    {
+      "source": "/cookies",
+      "destination": "/galetes",
+      "permanent": true
+    }
+  ]
+}

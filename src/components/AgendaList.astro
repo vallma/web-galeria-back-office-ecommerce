@@ -1,0 +1,55 @@
+---
+import type { Activitat } from '../lib/sanity';
+import { diaAgenda, mailto } from '../lib/galeria';
+
+interface Props {
+  activitats: Activitat[];
+  /** "tipus": mostra el tipus a la dreta · "reserva": mostra l'enllaç Reserva */
+  dreta?: 'tipus' | 'reserva';
+}
+const { activitats, dreta = 'tipus' } = Astro.props;
+const TIPUS: Record<string, string> = { conversa: 'Conversa', taller: 'Taller', trobada: 'Trobada', visita: 'Visita', inauguracio: 'Inauguració' };
+---
+<ol class="agenda">
+  {activitats.map((a) => {
+    const d = diaAgenda(a.data);
+    const reserva = a.enllacReserva || mailto(`Reserva: ${a.titol}`, `Hola, voldria reservar plaça per a «${a.titol}» (${d.dia} ${d.data}).\n\nNom:\nNombre de places:\nTelèfon:`);
+    return (
+      <li>
+        <p class="quan">
+          <span>{d.dia} {d.data}</span>
+          {a.hora && <span>{a.hora}</span>}
+        </p>
+        <div class="que">
+          <h3>{a.titol}</h3>
+          {a.subtitol && <p><em>{a.subtitol}</em></p>}
+        </div>
+        {dreta === 'tipus'
+          ? <p class="dreta">{TIPUS[a.tipus ?? ''] ?? ''}</p>
+          : <a class="dreta reserva" href={reserva} {...(a.enllacReserva?.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>Reserva<span class="sr-only">: {a.titol}</span></a>}
+      </li>
+    );
+  })}
+</ol>
+
+<style>
+  .agenda { list-style: none; border-top: 1px solid var(--linia); }
+  .agenda li {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr auto;
+    gap: var(--s2) var(--s3);
+    align-items: start;
+    padding: 1.3rem 0 1.15rem;
+    border-bottom: 1px solid var(--linia);
+  }
+  .quan { display: flex; flex-direction: column; font-family: var(--font-sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; padding-top: 0.15rem; }
+  .que h3 { font-size: 0.88rem; letter-spacing: 0.12em; margin-bottom: 0.25rem; }
+  .que p { font-size: 0.82rem; color: var(--gris); }
+  .dreta { font-family: var(--font-sans); font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; padding-top: 0.2rem; }
+  .reserva { font-weight: 600; border-bottom: 1px solid currentColor; padding-bottom: 0.1rem; }
+  .reserva:hover { opacity: 0.65; }
+  @media (max-width: 560px) {
+    .agenda li { grid-template-columns: 4.6rem 1fr; }
+    .dreta { grid-column: 2; justify-self: start; padding-top: 0; }
+  }
+</style>

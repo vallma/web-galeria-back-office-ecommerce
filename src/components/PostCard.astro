@@ -1,0 +1,30 @@
+---
+import { img } from '../lib/galeria';
+
+interface Props {
+  post: { titol: string; slug: string; dataPublicacio?: string; extracte?: string; categoria?: string; imatgePrincipal?: string };
+}
+const { post } = Astro.props;
+const CATS: Record<string, string> = { noticies: 'Notícies', esdeveniments: 'Esdeveniments', exposicions: 'Exposicions' };
+const data = post.dataPublicacio ? new Date(post.dataPublicacio).toLocaleDateString('ca-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }) : '';
+---
+<article class="post-card">
+  <a href={`/revista/${post.slug}`}>
+    <div class="foto">
+      {post.imatgePrincipal ? <img src={img(post.imatgePrincipal, 800)} alt="" loading="lazy" /> : <div class="placeholder">Revista</div>}
+    </div>
+    <p class="meta">{[CATS[post.categoria ?? ''], data].filter(Boolean).join(' · ')}</p>
+    <h3>{post.titol}</h3>
+    {post.extracte && <p class="extracte">{post.extracte}</p>}
+  </a>
+</article>
+
+<style>
+  .post-card a { display: block; }
+  .foto { aspect-ratio: 3 / 2; background: var(--placeholder); overflow: hidden; margin-bottom: 1rem; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; }
+  .meta { font-family: var(--font-sans); font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gris); margin-bottom: 0.4rem; }
+  h3 { font-size: 0.92rem; line-height: 1.35; margin-bottom: 0.4rem; }
+  .extracte { font-size: 0.84rem; color: var(--gris); }
+  .post-card a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+</style>

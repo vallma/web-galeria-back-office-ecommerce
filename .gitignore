@@ -17,3 +17,4 @@ dist/
 .vscode/
 .idea/
 .vercel
+public/__fx/

@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { GALERIA } from '../lib/galeria';
+interface Props { titol: string }
+const { titol } = Astro.props;
+---
+<Layout title={titol}>
+  <section class="page">
+    <div class="container estret">
+      <h1>{titol}</h1>
+      <div class="prose">
+        <p>Titular del web: {GALERIA.nom}, {GALERIA.adreca}, {GALERIA.cp}. Correu: <a href={`mailto:${GALERIA.email}`}>{GALERIA.email}</a>.</p>
+        <p>El text complet d'aquesta pàgina s'està revisant i es publicarà aviat. Per a qualsevol consulta, escriviu-nos.</p>
+      </div>
+    </div>
+  </section>
+</Layout>
+<style>
+  .page { padding: var(--s5) 0 var(--s6); }
+  .estret { max-width: calc(720px + 2 * var(--gutter)); }
+  h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: var(--s3); }
+</style>

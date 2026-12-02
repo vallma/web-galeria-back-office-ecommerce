@@ -1,0 +1,74 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { GALERIA, mailto } from '../lib/galeria';
+---
+
+<Layout title="Comprar" description="Com comprar obra a Espai Barri Vell: assessorament gratuït, pagament en 3, 6, 9 o 12 mesos, enviament assegurat i devolució en 14 dies.">
+  <section class="page">
+    <div class="container">
+      <span class="eyebrow">Comprar</span>
+      <h1>Comprar una obra</h1>
+      <p class="lead">Podeu comprar a la galeria o des del web. Si teniu dubtes, escriviu-nos: us responem el mateix dia.</p>
+      <nav class="index" aria-label="En aquesta pàgina">
+        <a href="#assessorament">Assessorament</a>
+        <a href="#pagament">Pagament</a>
+        <a href="#enviaments">Enviaments</a>
+        <a href="#devolucions">Devolucions</a>
+      </nav>
+    </div>
+  </section>
+
+  <div class="container blocs">
+    <section id="assessorament" class="bloc">
+      <h2>Assessorament gratuït</h2>
+      <div class="prose">
+        <p>Us ajudem a triar: us enviem imatges de l'obra amb llum natural i, si voleu, una simulació a la vostra paret. També us aconsellem sobre mides i llum. És gratuït i sense compromís.</p>
+        <p>Expliqueu-nos l'espai (una foto de la paret i les mides aproximades) i us proposarem obres.</p>
+        <p><a class="link" href={mailto('Assessorament per triar una obra', "Hola, busquem una obra per a:\n\nEspai (paret, mides, llum):\nEstil o colors que ens agraden:\nPressupost aproximat:\n")}>Demanar assessorament</a></p>
+      </div>
+    </section>
+
+    <section id="pagament" class="bloc">
+      <h2>Pagament en 3, 6, 9 o 12 mesos</h2>
+      <div class="prose">
+        <p>Podeu pagar l'obra de cop o a terminis de 3, 6, 9 o 12 mesos amb targeta, a través de Plazox. També ho podeu fer a la galeria.</p>
+        <p>Per pagar a terminis, escriviu-nos indicant l'obra i el termini que preferiu i us explicarem com fer-ho.</p>
+        <p><a class="link" href={mailto('Pagament a terminis', "Hola, m'interessa pagar a terminis l'obra:\n\nTermini (3, 6, 9 o 12 mesos):\n")}>Consultar el pagament a terminis</a></p>
+      </div>
+    </section>
+
+    <section id="enviaments" class="bloc">
+      <h2>Enviaments</h2>
+      <div class="prose">
+        <p>Enviem l'obra amb embalatge professional, assegurada i amb seguiment fins a casa vostra. Totes les obres van acompanyades d'un certificat d'autenticitat signat per l'artista.</p>
+        <p>Si ho preferiu, la podeu recollir a la galeria. Per a qualsevol destinació, escriviu-nos i us direm el cost i el termini.</p>
+      </div>
+    </section>
+
+    <section id="devolucions" class="bloc">
+      <h2>Devolucions</h2>
+      <div class="prose">
+        <p>Si quan teniu l'obra a casa no us convenç, disposeu de 14 dies per retornar-la. Escriviu-nos a <a href={`mailto:${GALERIA.email}`}>{GALERIA.email}</a> i us explicarem com fer-ho.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="section">
+    <div class="container cta">
+      <a class="btn btn-negre" href="/obres">Veure totes les obres</a>
+      <a class="btn" href={GALERIA.whatsapp} target="_blank" rel="noopener">Escriure per WhatsApp</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page { padding: var(--s5) 0 var(--s4); }
+  h1 { margin-bottom: 0.8rem; }
+  .index { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin-top: var(--s3); font-family: var(--font-sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+  .index a { border-bottom: 1px solid currentColor; padding-bottom: 0.15rem; }
+  .bloc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: var(--s3) var(--s5); padding: var(--s4) 0; border-top: 1px solid var(--tinta); scroll-margin-top: var(--s3); }
+  .bloc h2 { font-size: 1.05rem; letter-spacing: 0.12em; }
+  .bloc .prose { max-width: 36em; }
+  .cta { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  @media (max-width: 760px) { .bloc { grid-template-columns: 1fr; } }
+</style>

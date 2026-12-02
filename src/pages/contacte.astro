@@ -1,102 +1,59 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { GALERIA } from '../lib/galeria';
 ---
 
-<Layout title="Contacte" description="Contacta amb l'Espai Barri Vell — Plaça dels Lledoners, 1, Girona">
-  <section class="section">
-    <div class="container contacte-layout">
-      <div class="contacte-info">
-        <h1>Contacte</h1>
-
-        <div class="info-block">
-          <h3>Adreça</h3>
-          <p>Plaça dels Lledoners, 1<br />17004 Girona</p>
-        </div>
-
-        <div class="info-block">
-          <h3>Telèfon</h3>
-          <p><a href="tel:+34648869034">+34 648 869 034</a></p>
-        </div>
-
-        <div class="info-block">
-          <h3>Correu electrònic</h3>
-          <p><a href="mailto:espaibarrivell@gmail.com">espaibarrivell@gmail.com</a></p>
-        </div>
-
-        <div class="info-block">
-          <h3>Horari</h3>
-          <table class="hours-table">
-            <tr><td>Dimarts–Divendres</td><td>10:00–13:00, 15:00–18:00</td></tr>
-            <tr><td>Dissabte</td><td>11:00–19:00</td></tr>
-            <tr><td>Diumenge–Dilluns</td><td>Tancat</td></tr>
-          </table>
-        </div>
-
-        <div class="info-block">
-          <h3>Xarxes socials</h3>
-          <a href="https://instagram.com/espaibarrivell" target="_blank" rel="noopener" class="social-link">Instagram @espaibarrivell</a>
-        </div>
+<Layout title="Contacte" description="Contacteu amb Espai Barri Vell: Plaça dels Lledoners, 1, Girona. Correu, telèfon i WhatsApp.">
+  <section class="page">
+    <div class="container grid">
+      <div>
+        <span class="eyebrow">Contacte</span>
+        <h1>Parlem</h1>
+        <p class="lead">Per a consultes sobre obres, artistes o visites. Us responem el mateix dia.</p>
+        <dl class="dades">
+          <dt>Correu</dt><dd><a href={`mailto:${GALERIA.email}`}>{GALERIA.email}</a></dd>
+          <dt>Telèfon</dt><dd><a href={GALERIA.telefonHref}>{GALERIA.telefon}</a></dd>
+          <dt>WhatsApp</dt><dd><a href={GALERIA.whatsapp} target="_blank" rel="noopener">Escriure per WhatsApp</a></dd>
+          <dt>Adreça</dt><dd>{GALERIA.adreca}, {GALERIA.cp} · <a href={GALERIA.mapa} target="_blank" rel="noopener">Com arribar</a></dd>
+          <dt>Horari</dt><dd>Dimarts a divendres, 10 a 13 h · 15 a 18 h<br />Dissabte, 11 a 19 h</dd>
+        </dl>
       </div>
 
-      <div class="contacte-form-map">
-        <form class="contact-form" name="contacte" method="POST">
-          <h2>Envia'ns un missatge</h2>
-          <div class="form-group">
-            <label for="nom">Nom</label>
-            <input type="text" id="nom" name="nom" required />
-          </div>
-          <div class="form-group">
-            <label for="email">Correu electrònic</label>
-            <input type="email" id="email" name="email" required />
-          </div>
-          <div class="form-group">
-            <label for="missatge">Missatge</label>
-            <textarea id="missatge" name="missatge" rows="5" required></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary">Enviar missatge</button>
-        </form>
-
-        <div class="map-embed">
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2982.3!2d2.8255!3d41.9867!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12bae72f1234!2sPla%C3%A7a%20dels%20Lledoners%2C%201%2C%2017004%20Girona!5e0!3m2!1sca!2ses!4v1234567890"
-            width="100%"
-            height="300"
-            style="border:0;"
-            allowfullscreen
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            title="Mapa Espai Barri Vell"
-          ></iframe>
-        </div>
-      </div>
+      <form class="form" id="form-contacte" action={`mailto:${GALERIA.email}`} method="get">
+        <h2>Envieu-nos un missatge</h2>
+        <label>Nom<input name="nom" required autocomplete="name" /></label>
+        <label>Correu electrònic<input name="email" type="email" required autocomplete="email" /></label>
+        <label>Missatge<textarea name="missatge" rows="6" required></textarea></label>
+        <button class="btn btn-negre" type="submit">Enviar</button>
+        <p class="nota">S'obrirà el vostre programa de correu amb el missatge preparat.</p>
+      </form>
     </div>
   </section>
 </Layout>
 
+<script>
+  // Sense servidor de formularis: el missatge s'envia des del correu de qui escriu
+  const form = document.getElementById('form-contacte') as HTMLFormElement | null;
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const q = new URLSearchParams({ subject: `Missatge de ${d.get('nom')}`, body: `${d.get('missatge')}\n\n${d.get('nom')} · ${d.get('email')}` });
+    window.location.href = `${form.action}?${q.toString().replace(/\+/g, '%20')}`;
+  });
+</script>
+
 <style>
-  .contacte-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: var(--spacing-lg); }
-  h1 { margin-bottom: var(--spacing-md); }
-  .info-block { margin-bottom: var(--spacing-md); padding-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-border); }
-  .info-block h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-gray-light); margin-bottom: 0.5rem; }
-  .info-block p, .info-block a { font-size: 1rem; color: var(--color-gray-dark); }
-  .hours-table { border-collapse: collapse; font-size: 0.9rem; }
-  .hours-table td { padding: 0.3rem 1rem 0.3rem 0; color: var(--color-gray-dark); vertical-align: top; }
-  .hours-table td:first-child { font-weight: 500; color: var(--color-black); min-width: 160px; }
-  .social-link { font-size: 0.9rem; color: var(--color-gray-dark); }
-  .contacte-form-map { display: flex; flex-direction: column; gap: var(--spacing-md); }
-  .contact-form h2 { margin-bottom: var(--spacing-sm); font-size: 1.25rem; }
-  .form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
-  .form-group label { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-  .form-group input, .form-group textarea {
-    padding: 0.75rem;
-    border: 1px solid var(--color-border);
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
-    outline: none;
-    transition: border-color 0.2s;
-    background: var(--color-white);
-  }
-  .form-group input:focus, .form-group textarea:focus { border-color: var(--color-black); }
-  .map-embed { border: 1px solid var(--color-border); overflow: hidden; }
-  @media (max-width: 768px) { .contacte-layout { grid-template-columns: 1fr; } }
+  .page { padding: var(--s5) 0 var(--s6); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+  h1 { margin-bottom: 0.8rem; }
+  .dades { display: grid; grid-template-columns: 6rem 1fr; gap: 0.7rem 1rem; margin-top: var(--s4); font-size: 0.9rem; }
+  .dades dt { font-family: var(--font-sans); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; padding-top: 0.25rem; }
+  .dades a { border-bottom: 1px solid currentColor; }
+  .form { background: var(--calc); padding: var(--s4); display: flex; flex-direction: column; gap: 1rem; }
+  .form h2 { font-size: 0.95rem; letter-spacing: 0.14em; }
+  .form label { display: flex; flex-direction: column; gap: 0.35rem; font-family: var(--font-sans); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+  .form input, .form textarea { font-family: var(--font-serif); font-size: 0.9rem; letter-spacing: 0; text-transform: none; padding: 0.7rem 0.8rem; border: 1px solid var(--tinta); background: var(--blanc); border-radius: 0; }
+  .form button { align-self: flex-start; }
+  .nota { font-size: 0.78rem; color: var(--gris); }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 </style>
