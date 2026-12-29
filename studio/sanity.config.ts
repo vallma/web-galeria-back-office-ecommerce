@@ -16,11 +16,12 @@ export default defineConfig({
           .items([
             S.documentTypeListItem('exposicio').title('Exposicions'),
             S.documentTypeListItem('artista').title('Artistes'),
-            S.documentTypeListItem('obra').title('Obres (Botiga)'),
-            S.documentTypeListItem('post').title('Blog'),
+            S.documentTypeListItem('obra').title('Obres'),
+            S.documentTypeListItem('activitat').title('Agenda'),
+            S.documentTypeListItem('post').title('Revista'),
             S.divider(),
             S.listItem()
-              .title("Pàgina L'Espai")
+              .title('Pàgina La galeria')
               .child(S.document().schemaType('paginaEspai').documentId('paginaEspai')),
           ]),
     }),

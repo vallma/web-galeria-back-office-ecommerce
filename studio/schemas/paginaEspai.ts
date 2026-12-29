@@ -2,7 +2,7 @@ import { defineField, defineType } from 'sanity';
 
 export const paginaEspai = defineType({
   name: 'paginaEspai',
-  title: "Pàgina L'Espai",
+  title: 'Pàgina La galeria',
   type: 'document',
   __experimental_actions: ['update', 'publish'],
   fields: [

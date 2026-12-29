@@ -1,0 +1,103 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getPaginaEspai } from '../lib/sanity';
+import { GALERIA, img, srcset, mailto } from '../lib/galeria';
+import { toHTML } from '@portabletext/to-html';
+
+const espai = await getPaginaEspai();
+const [foto1, foto2, ...altres] = espai?.imatges ?? [];
+const equip = (espai?.equip ?? []).filter((m) => m.nom);
+---
+
+<Layout title="La galeria" description="Espai Barri Vell, galeria d'art contemporani a la plaça dels Lledoners de Girona, al costat del Museu d'Art." image={foto1}>
+  <section class="page">
+    <div class="container">
+      <span class="eyebrow">La galeria</span>
+      <h1>Una galeria d'art al Barri Vell de Girona</h1>
+    </div>
+  </section>
+
+  {foto1 && <img class="foto-gran" src={img(foto1, 1600)} srcset={srcset(foto1, [800, 1200, 1600, 2200])} sizes="100vw" alt="La sala d'Espai Barri Vell" />}
+
+  <section class="section">
+    <div class="container sobre">
+      <h2>Qui som</h2>
+      {espai?.cos ? <div class="prose" set:html={toHTML(espai.cos as never)} /> : <p class="prose">Galeria d'art contemporani a la plaça dels Lledoners, al costat del Museu d'Art de Girona.</p>}
+    </div>
+  </section>
+
+  {equip.length > 0 && (
+    <section class="section section-calc">
+      <div class="container">
+        <h2 class="equip-titol">Equip</h2>
+        <ul class="equip">
+          {equip.map((m) => (
+            <li>
+              {m.foto ? <img src={img(m.foto, 500)} alt={m.nom} loading="lazy" /> : <div class="placeholder foto-buida" aria-hidden="true"></div>}
+              <p class="nom">{m.nom}</p>
+              {m.carrec && <p class="carrec">{m.carrec}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {altres.length > 0 && (
+    <section class="section">
+      <div class="container galeria">
+        {altres.map((f) => <img src={img(f, 900)} srcset={srcset(f, [500, 900, 1300])} sizes="(max-width: 700px) 100vw, 33vw" alt="" loading="lazy" />)}
+      </div>
+    </section>
+  )}
+
+  <section class="visita">
+    <div class="visita-img">
+      {foto2 ? <img src={img(foto2, 1200)} srcset={srcset(foto2, [600, 900, 1200])} sizes="(max-width: 860px) 100vw, 53vw" alt="" loading="lazy" /> : <div class="placeholder">Imatge</div>}
+    </div>
+    <div class="visita-text" id="visita">
+      <span class="eyebrow">Visita</span>
+      <h2>Al costat del Museu d'Art</h2>
+      <p>{GALERIA.adreca}<br />{GALERIA.cp}</p>
+      <dl class="hores">
+        <dt>Dt a dv</dt><dd>10 a 13 h · 15 a 18 h</dd>
+        <dt>Dissabte</dt><dd>11 a 19 h</dd>
+        <dt>Dg i dl</dt><dd>Tancat</dd>
+      </dl>
+      <div class="accions">
+        <a class="btn" href={GALERIA.mapa} target="_blank" rel="noopener">Com arribar</a>
+        <a class="btn" href={mailto('Visita privada', "Hola, voldríem concertar una visita privada a la galeria.\n\nDia i hora que ens anirien bé:\nNombre de persones:\nTelèfon:")}>Visita privada</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page { padding: var(--s5) 0 var(--s4); }
+  h1 { max-width: 14em; }
+  .foto-gran { width: 100%; height: clamp(280px, 48vw, 640px); object-fit: cover; }
+  .sobre { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s4) var(--s5); }
+  .sobre .prose { font-size: 1.02rem; max-width: 38em; }
+  .equip-titol { margin-bottom: var(--s4); }
+  .equip { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4) var(--s3); }
+  .equip img, .foto-buida { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 0.9rem; }
+  .nom { font-weight: 700; }
+  .carrec { font-size: 0.85rem; color: var(--gris); }
+  .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+  .galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .visita { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 460px; background: var(--calc); }
+  .visita-img { position: relative; background: var(--placeholder); min-height: 300px; }
+  .visita-img img, .visita-img .placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .visita-text { padding: var(--s5) clamp(1.5rem, 5vw, 4.5rem); display: flex; flex-direction: column; justify-content: center; }
+  .visita-text h2 { margin-bottom: 1.2rem; }
+  .hores { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.35rem 1rem; margin: 1.2rem 0 2rem; font-size: 0.9rem; }
+  .hores dt { font-family: var(--font-sans); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; padding-top: 0.25rem; }
+  .accions { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  @media (max-width: 860px) {
+    .sobre, .visita { grid-template-columns: 1fr; }
+    .equip { grid-template-columns: 1fr 1fr; }
+    .galeria { grid-template-columns: 1fr 1fr; }
+    .visita-img { aspect-ratio: 4 / 3; min-height: 0; }
+    .visita-text { padding: var(--s5) var(--gutter); }
+  }
+</style>

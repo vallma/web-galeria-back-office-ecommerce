@@ -2,17 +2,72 @@
 import Layout from '../../layouts/Layout.astro';
 import ExhibitionCard from '../../components/ExhibitionCard.astro';
 import { getExposicions } from '../../lib/sanity';
+import { img, srcset, rangDates, colorExposicio, avuiISO } from '../../lib/galeria';
 
 const exposicions = await getExposicions();
+const avui = avuiISO();
+const actuals = exposicions.filter((e) => e.dataInici <= avui && (!e.dataFi || e.dataFi >= avui));
+const properes = exposicions.filter((e) => e.dataInici > avui).reverse();
+const anteriors = exposicions.filter((e) => e.dataFi && e.dataFi < avui);
+const destacades = [...actuals.map((e) => ({ e, etiqueta: 'Ara a la galeria' })), ...properes.map((e) => ({ e, etiqueta: 'Propera exposició' }))];
 ---
 
-<Layout title="Exposicions">
-  <section class="section">
+<Layout title="Exposicions" description="Exposicions actuals, properes i anteriors d'Espai Barri Vell, galeria d'art al Barri Vell de Girona.">
+  <section class="page">
     <div class="container">
-      <h1 class="section-title">Exposicions</h1>
-      <div class="grid-3">
-        {exposicions.map(exp => <ExhibitionCard {...exp} />)}
-      </div>
+      <h1>Exposicions</h1>
+      <p class="lead">Les exposicions d'ara, les properes i les que ja hem fet a la sala de la plaça dels Lledoners.</p>
     </div>
   </section>
+
+  {destacades.map(({ e, etiqueta }) => {
+    const c = colorExposicio(e.color);
+    const foto = e.portada ?? e.imatgePrincipal;
+    return (
+      <a class="destacada" href={`/exposicions/${e.slug}`} style={`--bg:${c.bg};--fg:${c.fg}`}>
+        <div class="d-foto">{foto ? <img src={img(foto, 1400)} srcset={srcset(foto, [700, 1000, 1400])} sizes="(max-width: 860px) 100vw, 60vw" alt="" /> : <div class="placeholder">Imatge</div>}</div>
+        <div class="d-text">
+          <span class="eyebrow">{etiqueta}</span>
+          <h2>{e.titol}</h2>
+          {(e.subtitol || e.artistes?.length) && <p class="sub"><em>{e.subtitol || e.artistes?.map((a) => a.nom).join(' · ')}</em></p>}
+          <p class="dates">{rangDates(e.dataInici, e.dataFi ?? undefined, ' · ')}</p>
+          <span class="link">Veure l'exposició</span>
+        </div>
+      </a>
+    );
+  })}
+
+  {anteriors.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <h2 class="arxiu">Exposicions anteriors</h2>
+        <div class="grid">
+          {anteriors.map((e) => <ExhibitionCard expo={e} />)}
+        </div>
+      </div>
+    </section>
+  )}
 </Layout>
+
+<style>
+  .page { padding: var(--s5) 0 var(--s4); }
+  .page h1 { margin-bottom: 0.6rem; }
+  .destacada { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); min-height: 440px; }
+  .destacada + .destacada { margin-top: 2px; }
+  .d-foto { position: relative; background: var(--placeholder); }
+  .d-foto img, .d-foto .placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .d-text { background: var(--bg); color: var(--fg); padding: var(--s5) clamp(1.5rem, 4vw, 3.5rem); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .d-text .eyebrow { color: inherit; opacity: 0.85; margin-bottom: 1rem; }
+  .d-text h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: 1rem; }
+  .sub { margin-bottom: 0.8rem; }
+  .dates { font-family: var(--font-sans); font-size: 0.64rem; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 1.6rem; }
+  .destacada:hover .link { opacity: 0.65; }
+  .arxiu { margin-bottom: var(--s4); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s5) var(--s3); }
+  @media (max-width: 860px) {
+    .destacada { grid-template-columns: 1fr; }
+    .d-foto { aspect-ratio: 4 / 3; }
+    .grid { grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s2); }
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>

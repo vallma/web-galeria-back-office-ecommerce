@@ -1,103 +1,67 @@
 ---
+import type { Obra } from '../lib/sanity';
+import { img, formatPreu, textMides } from '../lib/galeria';
+
 interface Props {
-  titol: string;
-  slug: string;
-  preu: number;
-  dimensions?: string;
-  tecnica?: string;
-  any?: number;
-  imatgePrincipal?: string;
-  artista?: { nom: string; slug: string };
-  sold?: boolean;
+  obra: Obra;
+  /** "completa": artista, títol, tècnica i preu · "breu": només títol i preu */
+  variant?: 'completa' | 'breu';
+  /** Fons del marc (per a seccions amb fons calç) */
+  marc?: 'calc' | 'blanc';
+  eager?: boolean;
 }
-const { titol, slug, preu, dimensions, tecnica, any, imatgePrincipal, artista, sold } = Astro.props;
+const { obra, variant = 'completa', marc = 'calc', eager = false } = Astro.props;
+const mides = textMides(obra);
+const preu = obra.sold ? 'Venuda' : obra.preuAConsultar || typeof obra.preu !== 'number' ? 'Preu a consultar' : formatPreu(obra.preu);
 ---
-<article class:list={['artwork-card', 'reveal', { sold }]}>
-  <a href={`/botiga/${slug}`}>
-    <div class="card-image">
-      {imatgePrincipal
-        ? <img src={imatgePrincipal} alt={titol} loading="lazy" />
-        : <div class="no-image"></div>
-      }
-      {sold && <span class="sold-badge">Venuda</span>}
-      <div class="card-overlay" aria-hidden="true">
-        <span class="overlay-title">{titol}</span>
-      </div>
+<article class:list={['obra-card', `marc-${marc}`, { venuda: obra.sold }]}>
+  <a href={`/obres/${obra.slug}`}>
+    <div class="marc">
+      {obra.img
+        ? <img src={img(obra.img, 700)} srcset={`${img(obra.img, 400)} 400w, ${img(obra.img, 700)} 700w, ${img(obra.img, 1000)} 1000w`} sizes="(max-width: 520px) 46vw, (max-width: 860px) 45vw, 360px" alt={`${obra.titol}${obra.artista ? `, de ${obra.artista.nom}` : ''}`} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+        : <div class="placeholder">Imatge</div>}
     </div>
-    <div class="card-body">
-      {artista && <p class="card-artist">{artista.nom}</p>}
-      <p class="card-title"><em>{titol}</em>{any && <span>, {any}</span>}</p>
-      {tecnica && <p class="card-meta">{tecnica}</p>}
-      {dimensions && <p class="card-meta">{dimensions}</p>}
-      <p class="card-price">{preu.toLocaleString('ca-ES')} €</p>
+    <div class="info">
+      {variant === 'completa' && obra.artista && <p class="artista">{obra.artista.nom}</p>}
+      <p class="titol-obra"><em>{obra.titol}</em>{obra.any ? <em>, {obra.any}</em> : null}</p>
+      {variant === 'completa' && (obra.tecnica || mides) && <p class="meta">{[obra.tecnica, mides].filter(Boolean).join(' · ')}</p>}
+      <p class:list={['preu', { apagat: obra.sold || preu === 'Preu a consultar' }]}>{preu}</p>
     </div>
   </a>
 </article>
 
 <style>
-  .artwork-card { border: 1px solid var(--color-border); transition: border-color 0.2s; }
-  .artwork-card:hover:not(.sold) { border-color: var(--color-black); }
-  .artwork-card.sold { opacity: 0.6; }
-  .artwork-card a { display: block; text-decoration: none; }
-
-  /* GuideEBV: la botiga mostra les obres amb la seva ratio original, sense retallar */
-  .card-image {
-    overflow: hidden;
-    position: relative;
-    background: var(--color-cream);
-  }
-  .card-image img {
-    width: 100%;
-    height: auto;
-    transition: transform 0.6s ease;
-    display: block;
-  }
-  .artwork-card:hover:not(.sold) .card-image img { transform: scale(1.04); }
-
-  /* Overlay vermell corporatiu (GuideEBV: hover) */
-  .card-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(200, 42, 62, 0.72);
+  .obra-card a { display: block; }
+  .marc {
+    background: var(--calc);
+    aspect-ratio: 1 / 1;
+    padding: 9%;
     display: flex;
-    align-items: flex-end;
-    padding: 1.25rem;
-    opacity: 0;
-    transform: translateY(100%);
-    transition: opacity 0.4s ease, transform 0.4s ease;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
   }
-  .artwork-card:hover:not(.sold) .card-overlay {
-    opacity: 1;
-    transform: translateY(0);
+  .marc-blanc .marc { background: var(--blanc); }
+  .marc img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    transition: transform 0.5s ease;
   }
-  .overlay-title {
-    color: var(--color-white);
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
+  .marc .placeholder { aspect-ratio: 1 / 1; }
+  .obra-card a:hover .marc img { transform: scale(1.025); }
+  .venuda .marc img { opacity: 0.8; }
 
-  @media (prefers-reduced-motion: reduce) {
-    .card-image img { transition: none; }
-    .card-overlay { transition: none; }
-  }
+  .info { padding-top: 0.9rem; font-size: 0.85rem; line-height: 1.55; }
+  .artista { font-weight: 700; }
+  .meta { font-size: 0.76rem; color: var(--gris); margin-top: 0.1rem; }
+  .preu { margin-top: 0.55rem; font-size: 0.9rem; }
+  .preu.apagat { color: var(--gris); }
+  .obra-card a:hover .titol-obra { text-decoration: underline; text-underline-offset: 3px; }
 
-  .no-image { width: 100%; height: 100%; background: var(--color-cream); }
-  .sold-badge {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    background: var(--color-black);
-    color: var(--color-white);
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 0.25rem 0.6rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    z-index: 1;
-  }
-  /* GuideEBV fitxa d'obra: nom en negreta, títol en cursiva + any, tècnica, mides, preu en negreta */
-  .card-body { padding: 1.25rem; }
-  .card-artist { font-size: 0.8rem; font-weight: 800; margin-bottom: 0.1rem; }
-  .card-title { font-size: 0.8rem; margin-bottom: 0.1rem; }
-  .card-meta 
+  @media (prefers-reduced-motion: reduce) { .marc img { transition: none; } }
+  @media (max-width: 520px) { .info { font-size: 0.8rem; } .meta { font-size: 0.72rem; } }
+</style>

@@ -2,7 +2,7 @@ import { defineField, defineType } from 'sanity';
 
 export const post = defineType({
   name: 'post',
-  title: 'Post del Blog',
+  title: 'Article de la Revista',
   type: 'document',
   fields: [
     defineField({ name: 'titol', title: 'Títol', type: 'string', validation: r => r.required() }),

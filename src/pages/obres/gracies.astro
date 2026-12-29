@@ -1,0 +1,23 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { GALERIA } from '../../lib/galeria';
+---
+<Layout title="Gràcies per la compra" description="Compra completada a Espai Barri Vell.">
+  <section class="page">
+    <div class="container estret">
+      <span class="eyebrow">Compra completada</span>
+      <h1>Gràcies</h1>
+      <p class="lead">El pagament s'ha fet correctament. Us escriurem aviat per coordinar l'enviament o la recollida de l'obra, amb el seu certificat d'autenticitat.</p>
+      <p>Per a qualsevol dubte: <a class="u" href={`mailto:${GALERIA.email}`}>{GALERIA.email}</a> · <a class="u" href={GALERIA.telefonHref}>{GALERIA.telefon}</a></p>
+      <p class="accions"><a class="btn btn-negre" href="/obres">Tornar a les obres</a></p>
+    </div>
+  </section>
+</Layout>
+<style>
+  .page { padding: var(--s6) 0; }
+  .estret { max-width: calc(640px + 2 * var(--gutter)); }
+  h1 { margin-bottom: 1rem; }
+  .lead { margin-bottom: 1.2rem; }
+  .u { border-bottom: 1px solid currentColor; }
+  .accions { margin-top: var(--s4); }
+</style>

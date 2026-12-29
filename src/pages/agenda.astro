@@ -1,0 +1,46 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AgendaList from '../components/AgendaList.astro';
+import { getActivitats } from '../lib/sanity';
+import { avuiISO, GALERIA } from '../lib/galeria';
+
+const activitats = await getActivitats();
+const avui = avuiISO();
+const properes = activitats.filter((a) => a.data >= avui);
+const passades = activitats.filter((a) => a.data < avui).reverse().slice(0, 12);
+---
+
+<Layout title="Agenda" description="Converses, tallers, visites i inauguracions a Espai Barri Vell, Girona. Places limitades.">
+  <section class="page">
+    <div class="container grid">
+      <div>
+        <span class="eyebrow">Agenda</span>
+        <h1>A la galeria</h1>
+        <p class="lead">Converses, tallers i trobades al voltant de cada exposició. Places limitades: reserveu amb antelació.</p>
+      </div>
+      <div>
+        {properes.length > 0
+          ? <AgendaList activitats={properes} dreta="reserva" />
+          : <p class="buit">Aviat anunciarem noves activitats. Subscriviu-vos a la carta de la galeria o seguiu-nos a <a href={GALERIA.instagram} target="_blank" rel="noopener">Instagram</a> per assabentar-vos-en.</p>}
+      </div>
+    </div>
+  </section>
+
+  {passades.length > 0 && (
+    <section class="section section-calc">
+      <div class="container grid">
+        <h2>Activitats anteriors</h2>
+        <AgendaList activitats={passades} />
+      </div>
+    </section>
+  )}
+</Layout>
+
+<style>
+  .page { padding: var(--s5) 0 var(--s6); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: var(--s4) var(--s5); align-items: start; }
+  h1 { margin-bottom: 1rem; }
+  .buit { border-top: 1px solid var(--tinta); padding-top: var(--s3); color: var(--gris); max-width: 30em; }
+  .buit a { text-decoration: underline; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>

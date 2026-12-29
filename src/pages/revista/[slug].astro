@@ -1,0 +1,64 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getPosts, getPostBySlug } from '../../lib/sanity';
+import { img, srcset } from '../../lib/galeria';
+import { toHTML } from '@portabletext/to-html';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((p) => ({ params: { slug: p.slug } }));
+}
+
+const { slug } = Astro.params;
+const post = await getPostBySlug(slug!);
+if (!post) return Astro.redirect('/revista');
+
+const data = post.dataPublicacio ? new Date(post.dataPublicacio).toLocaleDateString('ca-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }) : '';
+// Les imatges dins del text també es serveixen redimensionades
+const cos = post.cos ? toHTML(post.cos as never, {
+  components: {
+    types: {
+      image: ({ value }: { value: { asset?: { _ref?: string } } }) => {
+        const ref = value?.asset?._ref;
+        if (!ref) return '';
+        const [, id, dims, ext] = ref.split('-');
+        const url = `https://cdn.sanity.io/images/${import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'eg9ie07c'}/${import.meta.env.PUBLIC_SANITY_DATASET || 'production'}/${id}-${dims}.${ext}`;
+        return `<img src="${img(url, 1200)}" alt="" loading="lazy" />`;
+      },
+    },
+  },
+}) : '';
+---
+
+<Layout title={post.titol} description={post.extracte} image={post.imatgePrincipal}>
+  <article class="article">
+    <div class="container estret">
+      <nav class="molla" aria-label="Ruta"><a href="/revista">Revista</a></nav>
+      {data && <p class="eyebrow">{data}</p>}
+      <h1>{post.titol}</h1>
+      {post.extracte && <p class="lead">{post.extracte}</p>}
+    </div>
+    {post.imatgePrincipal && (
+      <div class="container ample">
+        <img class="foto" src={img(post.imatgePrincipal, 1400)} srcset={srcset(post.imatgePrincipal, [700, 1000, 1400, 2000])} sizes="(max-width: 1100px) 100vw, 1100px" alt="" />
+      </div>
+    )}
+    <div class="container estret">
+      {cos && <div class="prose" set:html={cos} />}
+      <p class="tornar"><a class="link" href="/revista">Tots els articles</a></p>
+    </div>
+  </article>
+</Layout>
+
+<style>
+  .article { padding: var(--s4) 0 var(--s6); }
+  .estret { max-width: calc(720px + 2 * var(--gutter)); }
+  .ample { max-width: calc(1100px + 2 * var(--gutter)); }
+  .molla { font-family: var(--font-sans); font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gris); margin-bottom: var(--s3); }
+  .molla a:hover { color: var(--tinta); text-decoration: underline; }
+  h1 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); margin-bottom: 1rem; }
+  .lead { margin-bottom: var(--s4); }
+  .foto { width: 100%; max-height: 640px; object-fit: cover; margin-bottom: var(--s4); }
+  .prose { font-size: 1rem; line-height: 1.85; }
+  .tornar { margin-top: var(--s5); }
+</style>

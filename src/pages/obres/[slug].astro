@@ -1,0 +1,264 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ArtworkCard from '../../components/ArtworkCard.astro';
+import { getObres, getObraBySlug, getPaginaEspai, type Obra } from '../../lib/sanity';
+import { img, srcset, formatPreu, textMides, mailto, GALERIA } from '../../lib/galeria';
+import { toHTML } from '@portabletext/to-html';
+
+export async function getStaticPaths() {
+  const obres = await getObres();
+  return obres.map((o) => ({ params: { slug: o.slug }, props: { totes: obres } }));
+}
+
+const { slug } = Astro.params;
+const { totes } = Astro.props as { totes: Obra[] };
+const [obra, espai] = await Promise.all([getObraBySlug(slug!), getPaginaEspai()]);
+if (!obra) return Astro.redirect('/obres');
+
+// El pagament amb targeta (Redsys) només s'activa quan està configurat a Vercel
+const pagamentTargeta = import.meta.env.PUBLIC_PAGAMENT_TARGETA === '1';
+const paymentsBase = import.meta.env.PUBLIC_PAYMENTS_BASE_URL ?? '';
+
+const artista = obra.artista;
+const mides = textMides(obra, true);
+const tePreu = !obra.preuAConsultar && typeof obra.preu === 'number';
+const nomObra = `«${obra.titol}»${artista ? ` de ${artista.nom}` : ''}`;
+const url = new URL(`/obres/${obra.slug}`, Astro.site).toString();
+
+const imatges = [
+  ...(obra.imatges ?? []).filter((i) => i.url).map((i, n) => ({ url: i.url, alt: i.alt || `${obra.titol}${n ? `, vista ${n + 1}` : ''}`, etiqueta: '' })),
+  ...(obra.imatgeDetall ? [{ url: obra.imatgeDetall, alt: `${obra.titol}, detall`, etiqueta: 'Detall' }] : []),
+];
+const imatgeSala = obra.imatgeSala ?? espai?.imatges?.[1] ?? espai?.imatges?.[0];
+
+const textArtista = artista?.bioBreu || (Array.isArray(artista?.bio) ? toHTML(artista!.bio!.slice(0, 1) as never).replace(/<[^>]+>/g, '') : '');
+
+// Més obres del mateix artista; si no n'hi ha, altres obres disponibles
+const mateixArtista = totes.filter((o) => o._id !== obra._id && o.artista?._id === artista?._id).slice(0, 4);
+const relacionades = mateixArtista.length ? mateixArtista : totes.filter((o) => o._id !== obra._id && !o.sold).slice(0, 4);
+
+const consulta = mailto(`Consulta: ${obra.titol}`, `Hola, m'agradaria rebre més informació sobre l'obra ${nomObra}.\n\n${url}\n`);
+const compraCorreu = mailto(`Vull comprar: ${obra.titol}`, `Hola, voldria comprar l'obra ${nomObra}${tePreu ? ` (${formatPreu(obra.preu)})` : ''}.\n\n${url}\n\nNom:\nTelèfon:\nAdreça d'enviament:\nForma de pagament (targeta, transferència, a la galeria o en 3, 6, 9 o 12 mesos):\n`);
+const visita = mailto(`Veure a la galeria: ${obra.titol}`, `Hola, voldríem venir a veure l'obra ${nomObra}.\n\nDia i hora que ens anirien bé:\nNombre de persones:\n`);
+const demanarImatges = mailto(`Imatges a la paret: ${obra.titol}`, `Hola, ens agradaria veure com quedaria l'obra ${nomObra} a casa nostra.\n\n${url}\n\nUs adjuntem una foto de la paret amb les mides aproximades.\n`);
+---
+
+<Layout title={`${obra.titol}${artista ? `, ${artista.nom}` : ''}`} description={`${obra.titol}${obra.any ? ` (${obra.any})` : ''}${artista ? `, de ${artista.nom}` : ''}. ${[obra.tecnica, textMides(obra)].filter(Boolean).join(', ')}. Obra original a Espai Barri Vell, Girona.`} image={obra.imatges?.[0]?.url}>
+  <section class="fitxa">
+    <div class="container">
+      <nav class="molla" aria-label="Ruta">
+        <a href="/obres">Obres</a>
+        {artista && <>  · <a href={`/obres?artista=${artista.slug}`}>{artista.nom}</a></>}
+        · <span aria-current="page">{obra.titol}</span>
+      </nav>
+
+      <div class="fitxa-grid">
+        <div class="galeria">
+          <div class="principal">
+            {imatges[0]
+              ? <img id="img-principal" src={img(imatges[0].url, 1200)} srcset={srcset(imatges[0].url, [600, 900, 1200, 1800])} sizes="(max-width: 860px) 100vw, 60vw" alt={imatges[0].alt} loading="eager" fetchpriority="high" />
+              : <div class="placeholder">Imatge</div>}
+          </div>
+          {imatges.length > 1 && (
+            <ul class="thumbs" aria-label="Imatges de l'obra">
+              {imatges.map((im, i) => (
+                <li>
+                  <button type="button" class="thumb" aria-pressed={i === 0 ? 'true' : 'false'} data-src={img(im.url, 1200)} data-srcset={srcset(im.url, [600, 900, 1200, 1800])} data-alt={im.alt}>
+                    <img src={img(im.url, 160)} alt="" loading="lazy" />
+                    <span class="sr-only">Mostra {im.etiqueta ? 'el detall' : `la imatge ${i + 1}`}</span>
+                    {im.etiqueta && <span class="thumb-etiqueta" aria-hidden="true">{im.etiqueta}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div class="dades">
+          {artista && <p class="artista"><a href={`/artistes/${artista.slug}`}>{artista.nom}</a></p>}
+          <h1 class="titol-obra"><em>{obra.titol}</em>{obra.any ? <em>, {obra.any}</em> : null}</h1>
+
+          <dl class="taula">
+            {obra.tecnica && <><dt>Tècnica</dt><dd>{obra.tecnica}</dd></>}
+            {mides && <><dt>Mides</dt><dd>{mides}</dd></>}
+            {obra.edicio && <><dt>Edició</dt><dd>{obra.edicio}</dd></>}
+            {obra.exposicio && <><dt>Exposició</dt><dd><a class="u" href={`/exposicions/${obra.exposicio.slug}`}>{obra.exposicio.titol}</a></dd></>}
+          </dl>
+
+          <div class="compra">
+            {obra.sold ? (
+              <>
+                <p class="preu venuda">Venuda</p>
+                <p class="nota">Aquesta obra ja té casa. Us podem ensenyar obres semblants{artista ? ` de ${artista.nom}` : ''}.</p>
+                <a class="btn btn-negre btn-block" href={mailto(`Obres semblants a ${obra.titol}`, `Hola, m'agradava l'obra ${nomObra}, que ja està venuda. Teniu obres semblants?\n\n${url}\n`)}>Demanar obres semblants</a>
+              </>
+            ) : tePreu ? (
+              <>
+                <p class="preu">{formatPreu(obra.preu)}</p>
+                <p class="nota">O en 3, 6, 9 o 12 mesos amb <a class="u" href="/comprar#pagament">Plazox</a>. IVA inclòs.</p>
+                <p class="error-pagament" id="error-pagament" role="alert" hidden>El pagament no s'ha completat i no s'ha fet cap càrrec. Podeu tornar-ho a provar o escriure'ns.</p>
+                {pagamentTargeta ? (
+                  <form method="POST" action={`${paymentsBase}/api/redsys-checkout`}>
+                    <input type="hidden" name="obraId" value={obra._id} />
+                    <input type="hidden" name="obraSlug" value={obra.slug} />
+                    <button type="submit" class="btn btn-negre btn-block">Comprar</button>
+                  </form>
+                ) : (
+                  <a class="btn btn-negre btn-block" href={compraCorreu}>Comprar</a>
+                )}
+                <a class="btn btn-block" href={consulta}>Consultar l'obra</a>
+              </>
+            ) : (
+              <>
+                <p class="preu apagat">Preu a consultar</p>
+                <p class="nota">Us responem el mateix dia amb el preu i les opcions de pagament.</p>
+                <a class="btn btn-negre btn-block" href={consulta}>Consultar l'obra</a>
+              </>
+            )}
+            {!obra.sold && <a class="visita" href={visita}>Veure-la a la galeria · Reservar visita</a>}
+          </div>
+
+          <ul class="garanties">
+            <li>Certificat d'autenticitat</li>
+            <li>Enviament assegurat</li>
+            <li>Devolució en 14 dies</li>
+          </ul>
+
+          <div class="acordio">
+            {obra.textCuratorial && (obra.textCuratorial as unknown[]).length > 0 && (
+              <details open>
+                <summary>Sobre l'obra</summary>
+                <div class="prose" set:html={toHTML(obra.textCuratorial as never)} />
+              </details>
+            )}
+            <details>
+              <summary>Enviament i devolucions</summary>
+              <div class="prose">
+                <p>Enviem l'obra amb embalatge professional, assegurada i amb seguiment fins a casa vostra. L'acompanya un certificat d'autenticitat signat per l'artista.</p>
+                <p>Si quan la teniu a casa no us convenç, disposeu de 14 dies per retornar-la. També la podeu recollir a la galeria.</p>
+                <p><a href="/comprar#enviaments">Més informació sobre enviaments i devolucions</a></p>
+              </div>
+            </details>
+            {artista && (
+              <details>
+                <summary>Sobre l'artista</summary>
+                <div class="prose">
+                  {textArtista && <p>{textArtista}</p>}
+                  <p><a href={`/artistes/${artista.slug}`}>Fitxa de {artista.nom}</a></p>
+                </div>
+              </details>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sala section-calc">
+    <div class="container sala-grid">
+      <div class="sala-img">
+        {imatgeSala
+          ? <img src={img(imatgeSala, 1200)} srcset={srcset(imatgeSala, [600, 900, 1200])} sizes="(max-width: 860px) 100vw, 50vw" alt={obra.imatgeSala ? `${obra.titol} en un espai` : "La sala d'Espai Barri Vell"} loading="lazy" />
+          : <div class="placeholder">Imatge</div>}
+      </div>
+      <div class="sala-text reveal">
+        <span class="eyebrow">A la sala</span>
+        <h2>Com viu a una paret</h2>
+        <p>Us enviem fotografies de l'obra amb llum natural i, si voleu, una simulació a la vostra paret. Ho demaneu i us responem el mateix dia.</p>
+        <a class="link" href={demanarImatges}>Demanar imatges</a>
+      </div>
+    </div>
+  </section>
+
+  {relacionades.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>{mateixArtista.length && artista ? `Més de ${artista.nom}` : 'També us pot interessar'}</h2>
+          {mateixArtista.length > 0 && artista && <a class="link" href={`/artistes/${artista.slug}`}>Fitxa de l'artista</a>}
+        </div>
+        <div class="grid-obres cols-4">
+          {relacionades.map((o) => <ArtworkCard obra={o} variant="breu" />)}
+        </div>
+      </div>
+    </section>
+  )}
+</Layout>
+
+<script>
+  // Miniatures: canvien la imatge principal
+  const principal = document.getElementById('img-principal') as HTMLImageElement | null;
+  document.querySelectorAll<HTMLButtonElement>('.thumb').forEach((t) => {
+    t.addEventListener('click', () => {
+      if (!principal) return;
+      principal.src = t.dataset.src ?? principal.src;
+      if (t.dataset.srcset) principal.srcset = t.dataset.srcset;
+      principal.alt = t.dataset.alt ?? '';
+      document.querySelectorAll('.thumb').forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
+    });
+  });
+  // Redsys torna aquí amb ?pagament=ko si el pagament falla
+  if (new URLSearchParams(location.search).get('pagament') === 'ko') {
+    document.getElementById('error-pagament')?.removeAttribute('hidden');
+  }
+</script>
+
+<style>
+  .fitxa { padding: var(--s3) 0 var(--s6); }
+  .molla { font-family: var(--font-sans); font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gris); margin-bottom: var(--s3); }
+  .molla a:hover { color: var(--tinta); text-decoration: underline; }
+
+  .fitxa-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: var(--s5); align-items: start; }
+
+  .principal { background: var(--calc); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding: 9%; }
+  .principal img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+  .thumbs { list-style: none; display: flex; gap: 0.6rem; margin-top: 0.6rem; flex-wrap: wrap; }
+  .thumb { position: relative; width: 74px; height: 74px; padding: 6px; border: 1px solid var(--linia-suau); background: var(--calc); cursor: pointer; display: grid; place-items: center; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .thumb[aria-pressed='true'] { border: 2px solid var(--tinta); padding: 5px; }
+  .thumb-etiqueta { position: absolute; inset: auto 0 0 0; background: rgba(255, 255, 255, 0.9); font-family: var(--font-sans); font-size: 0.5rem; letter-spacing: 0.16em; text-transform: uppercase; padding: 0.2rem 0 0.1rem; }
+
+  .dades { position: sticky; top: var(--s3); }
+  .artista { font-family: var(--font-sans); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .artista a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .titol-obra { font-family: var(--font-serif); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: clamp(1.5rem, 2.4vw, 1.9rem); line-height: 1.3; margin-bottom: var(--s3); }
+
+  .taula { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.55rem 1rem; font-size: 0.85rem; padding-bottom: var(--s3); border-bottom: 1px solid var(--tinta); margin-bottom: var(--s3); }
+  .taula dt { font-family: var(--font-sans); font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; padding-top: 0.2rem; }
+  .u { border-bottom: 1px solid currentColor; }
+  .u:hover { opacity: 0.65; }
+
+  .compra { display: flex; flex-direction: column; gap: 0.7rem; }
+  .preu { font-size: 1.7rem; line-height: 1.2; }
+  .preu.venuda, .preu.apagat { font-size: 1.35rem; color: var(--gris); }
+  .nota { font-size: 0.8rem; color: var(--gris); margin: -0.3rem 0 0.6rem; }
+  .compra form { display: contents; }
+  .error-pagament { background: #FBEAEA; color: #9B1C1C; padding: 0.75rem 0.9rem; font-size: 0.82rem; }
+  .visita { align-self: center; margin-top: 0.4rem; font-family: var(--font-sans); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+  .visita:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  .garanties { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; background: var(--calc); padding: 1rem 1.1rem 0.85rem; margin: var(--s3) 0; font-family: var(--font-sans); font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.6; }
+
+  .acordio details { border-top: 1px solid var(--tinta); }
+  .acordio details:last-child { border-bottom: 1px solid var(--tinta); }
+  .acordio summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 1rem 0 0.85rem; cursor: pointer; font-family: var(--font-sans); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+  .acordio summary::-webkit-details-marker { display: none; }
+  .acordio summary::after { content: '+'; font-size: 1rem; font-weight: 400; line-height: 0.8; }
+  .acordio details[open] summary::after { content: '−'; }
+  .acordio .prose { font-size: 0.86rem; padding-bottom: 1.2rem; }
+
+  .sala { padding: var(--s6) 0; }
+  .sala-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s5); align-items: center; }
+  .sala-img { aspect-ratio: 4 / 3; position: relative; background: var(--placeholder); }
+  .sala-img img, .sala-img .placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sala-text h2 { margin-bottom: 1rem; }
+  .sala-text p { margin-bottom: 1.2rem; max-width: 28em; }
+
+  @media (max-width: 860px) {
+    .fitxa-grid { grid-template-columns: 1fr; gap: var(--s4); }
+    .dades { position: static; }
+    .sala-grid { grid-template-columns: 1fr; gap: var(--s4); }
+    .principal { padding: 7%; }
+  }
+  @media (max-width: 400px) { .garanties { grid-template-columns: 1fr; gap: 0.4rem; } }
+</style>

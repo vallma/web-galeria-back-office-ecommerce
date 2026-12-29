@@ -24,6 +24,25 @@ El hosting del client és compartit (sense Node.js/SSR). La solució: Astro en m
 
 ---
 
+## Redisseny (desembre 2026)
+
+Maqueta de novembre 2026: Josefin Sans + Libre Baskerville, paleta tinta `#111111`, calç `#F3F3F1`, blau cel `#63BAEA`, groc `#FDC62D`.
+
+| Ruta | Pàgina |
+|------|--------|
+| `/` | Inici: exposició actual, obres disponibles, agenda, artistes, serveis, visita |
+| `/obres` | Catàleg amb filtres (tipus, artista, mida, preu, color) que es guarden a la URL: `?artista=slug`, `?exposicio=slug`, `?tipus=pintura`… |
+| `/obres/[slug]` | Fitxa d'obra (Comprar / Consultar, Plazox, garanties) |
+| `/exposicions/[slug]` | Exposició amb el seu color (camp «Color de l'exposició») |
+| `/agenda` | Activitats (tipus nou «Activitat» al back office) |
+| `/revista`, `/la-galeria`, `/comprar`, `/contacte` | Abans `/blog` i `/espai` (redireccions 301 a `vercel.json`) |
+
+Dades fixes (telèfon, correu, horari, xarxes): `src/lib/galeria.ts`.
+
+Per treballar sense connexió a Sanity: `SANITY_FIXTURES=ruta/fixtures.json npm run dev`.
+
+---
+
 ## Estructura del projecte
 
 ```
