@@ -10,6 +10,8 @@ export const GALERIA = {
   telefonHref: 'tel:+34648869034',
   whatsapp: 'https://wa.me/34648869034',
   instagram: 'https://www.instagram.com/espaibarrivell/',
+  artsy: 'https://www.artsy.net/partner/espai-barri-vell',
+  butlleti: 'https://dashboard.mailerlite.com/forms/1577236/157103936389514477/share',
   mapa: 'https://www.google.com/maps/search/?api=1&query=Pla%C3%A7a%20dels%20Lledoners%2C%201%2C%2017004%20Girona',
   // Horari: 0 = diumenge … 6 = dissabte
   horari: {
