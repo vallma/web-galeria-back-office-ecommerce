@@ -1,5 +1,5 @@
 ---
-import { GALERIA, mailto } from '../lib/galeria';
+import { GALERIA } from '../lib/galeria';
 const any = new Date().getFullYear();
 ---
 <footer class="site-footer">
@@ -9,11 +9,7 @@ const any = new Date().getFullYear();
         <h2 id="carta-titol" class="nl-titol">Carta de la galeria</h2>
         <p class="nl-text">Una carta al mes. Exposicions, obres noves i invitacions a les inauguracions.</p>
       </div>
-      <form class="nl-form" id="nl-form" action={mailto('Alta a la carta de la galeria')} method="get">
-        <label for="nl-email" class="sr-only">El vostre correu</label>
-        <input id="nl-email" type="email" name="email" placeholder="El vostre correu" required autocomplete="email" />
-        <button type="submit">Subscriu-me</button>
-      </form>
+      <a class="btn btn-negre nl-btn" href={GALERIA.butlleti} target="_blank" rel="noopener">Subscriu-me</a>
     </section>
 
     <div class="footer-cols">
@@ -51,6 +47,7 @@ const any = new Date().getFullYear();
           <li><a href={GALERIA.telefonHref}>{GALERIA.telefon}</a></li>
           <li><a href={GALERIA.whatsapp} target="_blank" rel="noopener">WhatsApp</a></li>
           <li><a href={GALERIA.instagram} target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href={GALERIA.artsy} target="_blank" rel="noopener">Artsy</a></li>
         </ul>
       </nav>
     </div>
@@ -67,18 +64,6 @@ const any = new Date().getFullYear();
   </div>
 </footer>
 
-<script>
-  // Sense proveïdor de butlletí encara: l'alta s'envia per correu a la galeria
-  const form = document.getElementById('nl-form') as HTMLFormElement | null;
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const email = (form.querySelector('input[type=email]') as HTMLInputElement).value.trim();
-    const url = new URL(form.action);
-    url.searchParams.set('body', `Vull rebre la carta de la galeria a: ${email}`);
-    window.location.href = url.toString().replace(/\+/g, '%20');
-  });
-</script>
-
 <style>
   .site-footer { background: var(--calc); padding: var(--s5) 0 var(--s4); }
 
@@ -92,31 +77,7 @@ const any = new Date().getFullYear();
   }
   .nl-titol { font-size: 1.05rem; letter-spacing: 0.16em; margin-bottom: 0.6rem; }
   .nl-text { font-size: 0.85rem; color: var(--gris); max-width: 30em; }
-  .nl-form { display: flex; }
-  .nl-form input {
-    flex: 1;
-    min-width: 0;
-    padding: 0.85rem 1rem 0.75rem;
-    border: 1px solid var(--tinta);
-    border-right: 0;
-    background: var(--blanc);
-    font-size: 0.85rem;
-    border-radius: 0;
-  }
-  .nl-form input::placeholder { color: var(--gris-clar); }
-  .nl-form button {
-    background: var(--tinta);
-    color: var(--blanc);
-    border: 1px solid var(--tinta);
-    padding: 0.8rem 1.4rem 0.7rem;
-    font-family: var(--font-sans);
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .nl-form button:hover { background: #333; }
+  .nl-btn { justify-self: end; }
 
   .footer-cols {
     display: grid;
@@ -141,6 +102,7 @@ const any = new Date().getFullYear();
 
   @media (max-width: 860px) {
     .newsletter { grid-template-columns: 1fr; }
+    .nl-btn { justify-self: start; }
     .footer-cols { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 480px) {

@@ -10,6 +10,8 @@ export const GALERIA = {
   telefonHref: 'tel:+34648869034',
   whatsapp: 'https://wa.me/34648869034',
   instagram: 'https://www.instagram.com/espaibarrivell/',
+  artsy: 'https://www.artsy.net/partner/espai-barri-vell',
+  butlleti: 'https://dashboard.mailerlite.com/forms/1577236/157103936389514477/share',
   mapa: 'https://www.google.com/maps/search/?api=1&query=Pla%C3%A7a%20dels%20Lledoners%2C%201%2C%2017004%20Girona',
   // Horari: 0 = diumenge … 6 = dissabte
   horari: {
@@ -80,7 +82,9 @@ export function avuiISO(): string {
 
 export function formatPreu(preu?: number | null): string {
   if (typeof preu !== 'number') return '';
-  return `${preu.toLocaleString('ca-ES', { maximumFractionDigits: 0 })} €`;
+  // Els preus rodons surten sense decimals; els altres, amb cèntims (229,90 €), com es cobren
+  const decimals = Number.isInteger(preu) ? 0 : 2;
+  return `${preu.toLocaleString('ca-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
 }
 
 // ── Obres: tipus, mides, colors ─────────────────────────────
