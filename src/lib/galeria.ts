@@ -82,7 +82,9 @@ export function avuiISO(): string {
 
 export function formatPreu(preu?: number | null): string {
   if (typeof preu !== 'number') return '';
-  return `${preu.toLocaleString('ca-ES', { maximumFractionDigits: 0 })} €`;
+  // Els preus rodons surten sense decimals; els altres, amb cèntims (229,90 €), com es cobren
+  const decimals = Number.isInteger(preu) ? 0 : 2;
+  return `${preu.toLocaleString('ca-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
 }
 
 // ── Obres: tipus, mides, colors ─────────────────────────────
